@@ -232,15 +232,18 @@ input[type='text'] {
   position: absolute;
   top: calc(100% + 6px);
   left: 0;
-  min-width: 230px;
+  min-width: 450px;
+  max-width: min(92vw, 520px);
+  max-height: min(75vh, 520px);
+  overflow-y: auto;
   background: var(--bg-panel);
   border: 3px solid var(--border-dark);
   border-radius: 10px;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
   padding: 6px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(205px, 1fr));
+  gap: 5px;
   z-index: 60;
 }
 

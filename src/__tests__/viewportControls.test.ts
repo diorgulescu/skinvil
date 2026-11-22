@@ -799,20 +799,35 @@ describe('Seamless Desktop 3D Viewport Mouse & Camera Controls', () => {
     expect(internal.joints.torso.rotation.x).toBeCloseTo(0.15, 5);
     expect(internal.joints.rightLeg.rotation.x).not.toBeCloseTo(actionBefore, 4);
 
-    // 4. SPREAD / T-Pose (strictly static: arms Z = +/-0.75, legs Z = +/-0.25, zero motion)
+    // 4. SPREAD / Exploded T-Pose (detached head/arms/legs + strictly static zero motion)
     stage.setPose('spread');
-    expect(internal.joints.rightArm.rotation.z).toBeCloseTo(-0.75, 5);
-    expect(internal.joints.leftArm.rotation.z).toBeCloseTo(0.75, 5);
-    expect(internal.joints.rightLeg.rotation.z).toBeCloseTo(-0.25, 5);
-    expect(internal.joints.leftLeg.rotation.z).toBeCloseTo(0.25, 5);
+    expect(internal.joints.head.position.toArray()).toEqual([0, 27.8, 0]);
+    expect(internal.joints.torso.position.toArray()).toEqual([0, 25.2, 0]);
+    expect(internal.joints.rightArm.position.toArray()).toEqual([-8.4, 23.6, 0]);
+    expect(internal.joints.leftArm.position.toArray()).toEqual([8.4, 23.6, 0]);
+    expect(internal.joints.rightLeg.position.toArray()).toEqual([-3.6, 11.6, 0]);
+    expect(internal.joints.leftLeg.position.toArray()).toEqual([3.6, 11.6, 0]);
+    expect(internal.joints.rightArm.rotation.z).toBeCloseTo(-1.15, 5);
+    expect(internal.joints.leftArm.rotation.z).toBeCloseTo(1.15, 5);
+    expect(internal.joints.rightLeg.rotation.z).toBeCloseTo(-0.28, 5);
+    expect(internal.joints.leftLeg.rotation.z).toBeCloseTo(0.28, 5);
     expect(internal.characterRoot.position.y).toBe(0);
 
     const timeAtSpread = stage.animationTime;
     stage.stepAnimation(0.08);
     stage.stepAnimation(0.08);
     expect(stage.animationTime).toBe(timeAtSpread);
-    expect(internal.joints.rightArm.rotation.z).toBeCloseTo(-0.75, 5);
-    expect(internal.joints.leftArm.rotation.z).toBeCloseTo(0.75, 5);
+    expect(internal.joints.rightArm.rotation.z).toBeCloseTo(-1.15, 5);
+    expect(internal.joints.leftArm.rotation.z).toBeCloseTo(1.15, 5);
+
+    // Switching back to Stand restores exact anatomical joint pivots
+    stage.setPose('stand');
+    expect(internal.joints.head.position.toArray()).toEqual([0, 24, 0]);
+    expect(internal.joints.torso.position.toArray()).toEqual([0, 24, 0]);
+    expect(internal.joints.rightArm.position.toArray()).toEqual([-6, 22, 0]);
+    expect(internal.joints.leftArm.position.toArray()).toEqual([6, 22, 0]);
+    expect(internal.joints.rightLeg.position.toArray()).toEqual([-2, 12, 0]);
+    expect(internal.joints.leftLeg.position.toArray()).toEqual([2, 12, 0]);
   });
 
   it('freezes animTime automatically while painting on a walking limb and resumes smoothly without phase jumps', () => {

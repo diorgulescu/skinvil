@@ -25,8 +25,8 @@ Designed for ages 6–12 with an instant **Romanian (`RO`) / English (`EN`)** bi
   - **Live Classic / Slim Geometry & Real-Time Animated Poses**: Instant switching between **Classic "Steve" (4px arms)** and **Slim "Alex" (3px arms)**, plus anatomical `THREE.Group` joint pivots driving real-time **Stand** (gentle idle breathing), **Walk** (authentic voxel stride with body bob and head look), **Action** (hero sprint with forward torso lean), and strictly static **Spread / T-Pose** (motionless for inner-limb pixel work). Pose motion **freezes automatically mid-stroke** while painting on the character and includes a compact **Play / Pause (`⏸ / ▶`)** button next to the pose bar.
   - **Zero-Mode-Switching 3D Desktop Controls**: Left-click directly on the character to paint, left-drag empty background or right-drag anywhere (even over the model) to orbit, middle-drag to pan, and scroll wheel to zoom — with dynamic `crosshair` / `grab` / `grabbing` cursors, 3D hover pixel + mirror-ghost preview, and a collapsible synced `64×64` 2D UV grid editor.
   - **Voxel Paint Tools & Curated Palettes**: **Pencil (1px)**, **Eraser** (`alpha = 0` on Outer layer; Base skin-tone fill or transparent clear on Base layer), **UV-Face-Bounded Bucket Fill**, **Eyedropper**, **X-Axis Mirror Symmetry**, **Auto-Texture / Noise (±6% HSL lightness)**, **HSV Color Picker**, **12 Recent Colors**, and **4 Kid Palettes** (*Skin Tones*, *Knights & Metals*, *Vibrant Hoodies*, *Nature / Camo*).
-- **6 Procedural Offline Starter Templates & Smart `.PNG` Import**
-  - Start immediately offline with **Classic Explorer**, **Slim Adventurer**, **Royal Knight**, **Space Astronaut**, **Cyber Robot**, or **Blank Canvas**.
+- **12 Procedural Offline Starter Templates & Smart `.PNG` Import**
+  - Start immediately offline with **Classic Explorer**, **Slim Adventurer**, **Royal Knight**, **Space Astronaut**, **Cyber Robot**, **Cozy Shark Onesie**, **Crazy Banana Suit**, **Gooey Slime Scientist**, **Retro Glitch TV-Head**, **Funky Mushroom Wizard**, **Disco Rainbow Jester**, or **Blank Canvas**.
   - Drag-and-drop or browse external `.png` skins (including Skindex downloads): Rust (`image` crate) validates dimensions, automatically upgrades legacy `64×32` skins into modern `64×64` layout (mirroring Right Arm/Leg to Left Arm/Leg and clearing outer layers), supports `64×64` and `128×128` HD skins (preserving unmodified `128×128` textures on export), and auto-detects **Slim (`Alex`)** vs **Classic (`Steve`)** geometry via pixel `(54, 20)` / `(108, 40)` alpha (`alpha == 0` → Slim) with manual UI override.
 - **Local Wardrobe ("Vestiar") & Bedrock `.mcpack` / Java `.png` Exporter**
   - Saves characters locally in `<OS App Data>/skinvil/wardrobe/` (`.png` texture, `.preview.png` 2D body portrait, and JSON UUID metadata).
@@ -73,7 +73,7 @@ Because **Skinvil** is free, community-built open-source software distributed wi
 
 ### Windows (`.msi` / `-setup.exe`)
 1. Double-click the installer.
-2. Free code signing on Windows is provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/) *(on unsigned preview builds, if **Windows Defender SmartScreen** displays "Windows protected your PC", click **More info → Run anyway**)*.
+2. If **Windows Defender SmartScreen** displays *"Windows protected your PC"*, click **More info** and then click **Run anyway**.
 
 ### Linux (`.AppImage` / `.deb`)
 - **AppImage**:

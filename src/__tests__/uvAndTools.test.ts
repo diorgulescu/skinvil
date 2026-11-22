@@ -386,28 +386,36 @@ describe('Mirror Symmetry, Noise, Bucket Fill & 50-Step Undo/Redo', () => {
     expect(store.t.toolPencil).toBe('Pencil');
   });
 
-  it('generates all 6 offline starter skins with proper Slim/Classic detection pixel (54, 20)', () => {
+  it('generates all 12 offline starter skins with proper Slim/Classic detection pixel (54, 20)', () => {
     expect(STARTER_TEMPLATES.map((s) => s.id)).toEqual([
       'explorer',
       'adventurer',
       'knight',
       'astronaut',
       'robot',
+      'shark',
+      'banana',
+      'slime',
+      'tvhead',
+      'mushroom',
+      'jester',
       'blank',
     ]);
 
     for (const meta of STARTER_TEMPLATES) {
-      const img = generateStarterSkin(meta.id, meta.defaultModel);
-      expect(img.width).toBe(64);
-      expect(img.height).toBe(64);
-      // Unused corner (0, 0) remains transparent
-      expect(img.data[3]).toBe(0);
-      // Head Front center (12, 12) is opaque
-      expect(img.data[(12 * 64 + 12) * 4 + 3]).toBe(255);
+      for (const model of [meta.defaultModel, 'classic', 'slim'] as const) {
+        const img = generateStarterSkin(meta.id, model);
+        expect(img.width).toBe(64);
+        expect(img.height).toBe(64);
+        // Unused corner (0, 0) remains transparent
+        expect(img.data[3]).toBe(0);
+        // Head Front center (12, 12) is opaque
+        expect(img.data[(12 * 64 + 12) * 4 + 3]).toBe(255);
 
-      // Auto-detection on (54, 20) matches template's defaultModel!
-      const detected = detectSkinGeometryFromRgba(img.data, 64, 64);
-      expect(detected).toBe(meta.defaultModel);
+        // Auto-detection on (54, 20) matches requested model!
+        const detected = detectSkinGeometryFromRgba(img.data, 64, 64);
+        expect(detected).toBe(model);
+      }
     }
 
     // Explorer hair sits strictly on Head Base, leaving Hat Front [40..47, 8..15] completely transparent

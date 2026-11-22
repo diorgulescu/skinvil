@@ -408,14 +408,22 @@ export class SkinStage3D {
       }
 
       case 'spread': {
-        // Strictly static T-Pose / Spread: arms +/-0.75 rad, legs +/-0.25 rad outward, zero motion
+        // Detached ("Exploded") static T-Pose: separates head, torso, arms, and legs slightly
+        // so every hidden inner face (chin, collar, armpits, inner thighs, leg tops) has clear daylight for painting!
         this.characterRoot.position.set(0, 0, 0);
+        this.joints.head.position.set(0, 27.8, 0);
+        this.joints.torso.position.set(0, 25.2, 0);
+        this.joints.rightArm.position.set(-(armX + 2.4), 23.6, 0);
+        this.joints.leftArm.position.set(armX + 2.4, 23.6, 0);
+        this.joints.rightLeg.position.set(-3.6, 11.6, 0);
+        this.joints.leftLeg.position.set(3.6, 11.6, 0);
+
         this.joints.head.rotation.set(0, 0, 0);
         this.joints.torso.rotation.set(0, 0, 0);
-        this.joints.rightArm.rotation.set(0, 0, -0.75);
-        this.joints.leftArm.rotation.set(0, 0, 0.75);
-        this.joints.rightLeg.rotation.set(0, 0, -0.25);
-        this.joints.leftLeg.rotation.set(0, 0, 0.25);
+        this.joints.rightArm.rotation.set(0, 0, -1.15);
+        this.joints.leftArm.rotation.set(0, 0, 1.15);
+        this.joints.rightLeg.rotation.set(0, 0, -0.28);
+        this.joints.leftLeg.rotation.set(0, 0, 0.28);
         break;
       }
     }
