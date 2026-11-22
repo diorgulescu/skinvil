@@ -26,7 +26,8 @@ export interface PaintSettings {
   targetLayer?: LayerKind;
   colorHex: string;
   baseSkinHex: string;
-  baseEraserMode: BaseEraserMode;
+  /** Legacy field kept optional; Base Layer erasing always restores opaque baseSkinHex (alpha = 255) for Java/Education compatibility */
+  baseEraserMode?: BaseEraserMode;
   mirrorSymmetry: boolean;
   autoNoise: boolean;
   model: ModelType;
@@ -198,16 +199,15 @@ export class PaintController {
   }
 
   private resolveWriteColor(
-    layer: LayerKind,
+    layer: LayerKind | 'unused',
     settings: PaintSettings
   ): RGBAColor {
     if (settings.tool === 'eraser') {
-      if (layer === 'outer') {
+      if (layer !== 'base') {
         return { r: 0, g: 0, b: 0, a: 0 };
       }
-      if (settings.baseEraserMode === 'clear') {
-        return { r: 0, g: 0, b: 0, a: 0 };
-      }
+      // Strict Cross-Edition Rule: Base Layer pixels must stay 100% opaque (alpha = 255)
+      // because Minecraft Java and Education render transparent Base pixels as solid black.
       const skinRgba = hexToRgba(settings.baseSkinHex, 255);
       return settings.autoNoise ? applyAutoNoiseLightness(skinRgba) : skinRgba;
     }
@@ -232,9 +232,8 @@ export class PaintController {
     }
     this.visitedInStroke.add(idx);
 
-    // When hit is unknown (unused texture region), default to 'base' — the layer
-    // only affects eraser behavior, and 'base' is the more common target.
-    const layer: LayerKind = hit?.layer ?? 'base';
+    const resolvedHit = hit ?? findFaceAtPixel(px, py, settings.model) ?? undefined;
+    const layer: LayerKind | 'unused' = resolvedHit?.layer ?? 'unused';
     const color = this.resolveWriteColor(layer, settings);
     this.engine.setPixel(px, py, color, true);
 
@@ -243,7 +242,7 @@ export class PaintController {
         px,
         py,
         settings.model,
-        hit ? { partId: hit.partId, face: hit.face } : undefined
+        resolvedHit ? { partId: resolvedHit.partId, face: resolvedHit.face } : undefined
       );
       if (mirrored && (mirrored.px !== px || mirrored.py !== py)) {
         const mIdx = mirrored.py * SKIN_TEX_SIZE + mirrored.px;

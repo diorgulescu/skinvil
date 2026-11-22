@@ -25,10 +25,12 @@ import * as THREE from 'three';
 import {
   ALL_PART_IDS,
   applySkinBoxUVs,
+  BASE_PART_IDS,
   FACE_NAMES,
   getMirroredTarget,
   getSkinPartsSpec,
   normalToFaceName,
+  OUTER_PART_IDS,
   uvToFacePixel,
 } from '../core/uvMap';
 import {
@@ -353,6 +355,17 @@ describe('Mirror Symmetry, Noise, Bucket Fill & 50-Step Undo/Redo', () => {
     controller.endStroke({ ...settings, tool: 'eraser' });
     expect(engine.getPixel(42, 10).a).toBe(0);
 
+    // CRITICAL OPACITY RULE: Eraser on Base Layer Head [8, 8, 8, 8] ALWAYS restores solid baseSkinHex (alpha=255),
+    // even if legacy baseEraserMode: 'clear' is passed, preventing black holes in Java & Education Edition!
+    controller.startStroke(10, 10, {
+      ...settings,
+      tool: 'eraser',
+      baseSkinHex: '#141619',
+      baseEraserMode: 'clear',
+    });
+    controller.endStroke({ ...settings, tool: 'eraser' });
+    expect(engine.getPixel(10, 10)).toEqual({ r: 20, g: 22, b: 25, a: 255 });
+
     // Push 60 strokes and verify Undo stack is strictly capped at 50 steps
     for (let i = 0; i < 60; i++) {
       const hex = `#${(i + 10).toString(16).padStart(2, '0')}2233`;
@@ -386,7 +399,7 @@ describe('Mirror Symmetry, Noise, Bucket Fill & 50-Step Undo/Redo', () => {
     expect(store.t.toolPencil).toBe('Pencil');
   });
 
-  it('generates all 12 offline starter skins with proper Slim/Classic detection pixel (54, 20)', () => {
+  it('generates all 18 universal starter skins (12 Characters + 6 Mobs) with strict Base alpha=255 and zero out-of-bounds pixels', () => {
     expect(STARTER_TEMPLATES.map((s) => s.id)).toEqual([
       'explorer',
       'adventurer',
@@ -400,19 +413,77 @@ describe('Mirror Symmetry, Noise, Bucket Fill & 50-Step Undo/Redo', () => {
       'mushroom',
       'jester',
       'blank',
+      'mossBoomer',
+      'voidStalker',
+      'boneRattler',
+      'slimeCube',
+      'deepWarden',
+      'axolotlOnesie',
+    ]);
+
+    const mobTemplates = STARTER_TEMPLATES.filter((s) => s.category === 'mobs');
+    expect(mobTemplates.map((s) => s.id)).toEqual([
+      'mossBoomer',
+      'voidStalker',
+      'boneRattler',
+      'slimeCube',
+      'deepWarden',
+      'axolotlOnesie',
     ]);
 
     for (const meta of STARTER_TEMPLATES) {
       for (const model of [meta.defaultModel, 'classic', 'slim'] as const) {
         const img = generateStarterSkin(meta.id, model);
+        const specs = getSkinPartsSpec(model);
         expect(img.width).toBe(64);
         expect(img.height).toBe(64);
-        // Unused corner (0, 0) remains transparent
-        expect(img.data[3]).toBe(0);
-        // Head Front center (12, 12) is opaque
-        expect(img.data[(12 * 64 + 12) * 4 + 3]).toBe(255);
 
-        // Auto-detection on (54, 20) matches requested model!
+        const activeMask = new Uint8Array(64 * 64);
+
+        // 1. Every single pixel inside all 6 Base Layer parts MUST have alpha === 255!
+        for (const basePart of BASE_PART_IDS) {
+          for (const face of FACE_NAMES) {
+            const [rx, ry, rw, rh] = specs[basePart].faces[face];
+            for (let y = ry; y < ry + rh; y++) {
+              for (let x = rx; x < rx + rw; x++) {
+                activeMask[y * 64 + x] = 1;
+                expect(img.data[(y * 64 + x) * 4 + 3]).toBe(255);
+              }
+            }
+          }
+        }
+
+        // 2. Mark Outer Layer pixels (where alpha = 0 cutouts and alpha = 255 raised details live)
+        let outerOpaqueCount = 0;
+        let outerTransparentCount = 0;
+        for (const outerPart of OUTER_PART_IDS) {
+          for (const face of FACE_NAMES) {
+            const [rx, ry, rw, rh] = specs[outerPart].faces[face];
+            for (let y = ry; y < ry + rh; y++) {
+              for (let x = rx; x < rx + rw; x++) {
+                activeMask[y * 64 + x] = 1;
+                const a = img.data[(y * 64 + x) * 4 + 3];
+                expect(a === 0 || a === 255).toBe(true);
+                if (a === 255) outerOpaqueCount++;
+                else outerTransparentCount++;
+              }
+            }
+          }
+        }
+
+        if (meta.category === 'mobs') {
+          expect(outerOpaqueCount).toBeGreaterThan(0);
+          expect(outerTransparentCount).toBeGreaterThan(0);
+        }
+
+        // 3. Every pixel OUTSIDE all 12 active parts MUST remain completely transparent (alpha === 0)
+        for (let i = 0; i < 64 * 64; i++) {
+          if (!activeMask[i]) {
+            expect(img.data[i * 4 + 3]).toBe(0);
+          }
+        }
+
+        // 4. Auto-detection on (54, 20) matches requested model!
         const detected = detectSkinGeometryFromRgba(img.data, 64, 64);
         expect(detected).toBe(model);
       }

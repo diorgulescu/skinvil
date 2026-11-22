@@ -232,36 +232,123 @@ input[type='text'] {
   position: absolute;
   top: calc(100% + 6px);
   left: 0;
-  min-width: 450px;
-  max-width: min(92vw, 520px);
-  max-height: min(75vh, 520px);
+  min-width: 480px;
+  max-width: min(94vw, 560px);
+  max-height: min(78vh, 560px);
   overflow-y: auto;
   background: var(--bg-panel);
   border: 3px solid var(--border-dark);
   border-radius: 10px;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
-  padding: 6px;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(205px, 1fr));
-  gap: 5px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.62);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   z-index: 60;
 }
 
+.templates-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  background: #131724;
+  border: 2px solid var(--border-dark);
+  border-radius: 8px;
+  padding: 3px;
+}
+
+.templates-tab-btn {
+  padding: 7px 10px;
+  font-size: 12.5px;
+  font-weight: 900;
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.templates-tab-btn:hover {
+  color: var(--text-bright);
+}
+
+.templates-tab-btn.active {
+  background: var(--accent-amber);
+  color: #111827;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45);
+}
+
+.templates-compat-note {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1.5px solid rgba(52, 211, 153, 0.4);
+  border-radius: 6px;
+  padding: 5px 9px;
+  text-align: center;
+}
+
+.templates-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(215px, 1fr));
+  gap: 5px;
+}
+
 .dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   text-align: left;
-  padding: 9px 11px;
-  font-size: 13px;
+  padding: 7px 9px;
+  font-size: 12.5px;
   font-weight: 800;
   color: var(--text-bright);
   background: var(--bg-card);
   border: 2px solid transparent;
-  border-radius: 6px;
+  border-radius: 7px;
   cursor: pointer;
 }
 
 .dropdown-item:hover {
   background: var(--accent-cyan-dark);
   border-color: var(--accent-cyan);
+}
+
+.tpl-face-thumb {
+  width: 26px;
+  height: 26px;
+  border-radius: 4px;
+  border: 1.5px solid var(--border-dark);
+  background: #131724;
+  image-rendering: pixelated;
+  flex-shrink: 0;
+}
+
+.tpl-card-name {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.tpl-geom-tag {
+  font-size: 10px;
+  font-weight: 900;
+  padding: 2px 5px;
+  border-radius: 4px;
+  border: 1px solid rgba(0, 0, 0, 0.35);
+  flex-shrink: 0;
+}
+
+.tpl-geom-tag.is-classic {
+  background: rgba(56, 189, 248, 0.18);
+  color: #7dd3fc;
+}
+
+.tpl-geom-tag.is-slim {
+  background: rgba(52, 211, 153, 0.18);
+  color: #6ee7b7;
 }
 
 /* Segmented Pills (Classic/Slim, RO/EN, Paint/Rotate) */
@@ -1520,8 +1607,33 @@ input[type='text'] {
 
 .forge-export-btns {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   gap: 10px;
+  flex-wrap: wrap;
+}
+
+.forge-choice-btn {
+  padding: 7px 13px;
+  text-align: left;
+}
+
+.export-btn-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.2;
+  gap: 2px;
+}
+
+.export-btn-title {
+  font-size: 13.5px;
+  font-weight: 900;
+}
+
+.export-btn-sub {
+  font-size: 10.5px;
+  font-weight: 700;
+  opacity: 0.88;
 }
 
 /* ================= ABOUT & GNU GPLv3 LICENSE MODAL ================= */

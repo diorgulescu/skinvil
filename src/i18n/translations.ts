@@ -9,9 +9,12 @@ export interface TranslationStrings {
   appSubtitle: string;
   langToggleTooltip: string;
 
-  // Header actions & 6 Starter Templates
+  // Header actions & 18 Starter Templates (Characters + Universal Mobs)
   templatesBtn: string;
   templatesTooltip: string;
+  templateTabCharacters: string;
+  templateTabMobs: string;
+  templateMobCompatNote: string;
   templates: Record<StarterTemplateId, string>;
 
   skinNamePlaceholder: string;
@@ -62,8 +65,10 @@ export interface TranslationStrings {
   traySelectedCount: (count: number) => string;
   trayUsingCurrentHint: string;
   forgeMcpackBtn: string;
+  forgeMcpackSub: string;
   forgeMcpackTooltip: string;
   exportJavaPngsBtn: string;
+  exportJavaPngsSub: string;
   exportJavaPngsTooltip: string;
   forgedSuccessToast: string;
   exportedPngsToast: (count: number) => string;
@@ -109,8 +114,6 @@ export interface TranslationStrings {
   eraserBaseOptionLabel: string;
   eraserModeSkin: string;
   eraserModeSkinTooltip: string;
-  eraserModeClear: string;
-  eraserModeClearTooltip: string;
 
   // Mini-mannequin visibility widget
   mannequinTitle: string;
@@ -171,8 +174,12 @@ export const TRANSLATIONS: Record<Locale, TranslationStrings> = {
     appSubtitle: 'Atelier 3D de Skin-uri Voxel',
     langToggleTooltip: 'Schimbă limba instant (Română / Engleză)',
 
-    templatesBtn: 'Șabloane (12)',
-    templatesTooltip: 'Alege unul dintre cele 12 personaje de pornire 100% offline',
+    templatesBtn: 'Șabloane (18)',
+    templatesTooltip: 'Alege unul dintre cele 18 personaje și creaturi 100% offline',
+    templateTabCharacters: 'Eroi & Costumații (12)',
+    templateTabMobs: 'Creaturi / Mobs (6)',
+    templateMobCompatNote:
+      'Universal 100% — compatibil cu Minecraft Education, Bedrock (.mcpack) și Java (.png)',
     templates: {
       explorer: 'Explorator Clasic (Steve)',
       adventurer: 'Aventurier Subțire (Alex)',
@@ -186,6 +193,12 @@ export const TRANSLATIONS: Record<Locale, TranslationStrings> = {
       mushroom: 'Vrăjitorul Ciupercă (Alex)',
       jester: 'Bufonul Curcubeu',
       blank: 'Pânză Goală (De la zero)',
+      mossBoomer: 'Moss Boomer (Boomer de Mușchi)',
+      voidStalker: 'Void Stalker (Umbra Vidului)',
+      boneRattler: 'Bone Rattler (Schelet 3D)',
+      slimeCube: 'Slime Cube (Cub Gelatinos)',
+      deepWarden: 'Deep Warden (Străjerul Adâncurilor)',
+      axolotlOnesie: 'Axolotl Onesie (Costum Axolotl)',
     },
 
     skinNamePlaceholder: 'Numele personajului...',
@@ -194,13 +207,13 @@ export const TRANSLATIONS: Record<Locale, TranslationStrings> = {
     saveWardrobeTooltip: 'Salvează personajul curent în Vestiarul local',
     openWardrobeBtn: 'Vestiar',
     openWardrobeTooltip: 'Deschide Vestiarul cu skin-urile salvate și pachetul .mcpack',
-    forgeHeaderBtn: '.mcpack',
-    forgeHeaderTooltip: 'Făurește un pachet .mcpack pentru Minecraft Bedrock!',
+    forgeHeaderBtn: 'Făurește .mcpack',
+    forgeHeaderTooltip: 'Pentru Minecraft Education & Bedrock (Windows, iPad, Android)',
 
     importPngBtn: 'Importă PNG',
     importPngTooltip: 'Încarcă sau trage un skin .png (64×64, 64×32 clasic sau 128×128 HD)',
-    exportPngBtn: 'PNG',
-    exportPngTooltip: 'Salvează rapid skin-ul curent ca fișier .png (Java / Bedrock)',
+    exportPngBtn: 'Salvează .png',
+    exportPngTooltip: 'Pentru Minecraft Java Edition (Clasic PC / Mac / Linux)',
 
     savedToastPrefix: 'Fișier salvat:',
     savedToWardrobeToast: 'Salvat în Vestiar:',
@@ -239,9 +252,11 @@ export const TRANSLATIONS: Record<Locale, TranslationStrings> = {
     trayUsingCurrentHint:
       'Niciun skin bifat în Vestiar — se va exporta personajul curent din editor!',
     forgeMcpackBtn: 'Făurește .mcpack',
-    forgeMcpackTooltip: 'Creează pachetul .mcpack gata de deschis în Minecraft Bedrock',
-    exportJavaPngsBtn: 'Exportă PNG-uri (Java)',
-    exportJavaPngsTooltip: 'Salvează fișiere .png individuale pentru Minecraft Java Edition',
+    forgeMcpackSub: 'Pentru Minecraft Education & Bedrock (Windows, iPad, Android)',
+    forgeMcpackTooltip: 'Pentru Minecraft Education & Bedrock (Windows, iPad, Android)',
+    exportJavaPngsBtn: 'Salvează .png',
+    exportJavaPngsSub: 'Pentru Minecraft Java Edition (Clasic PC / Mac / Linux)',
+    exportJavaPngsTooltip: 'Pentru Minecraft Java Edition (Clasic PC / Mac / Linux)',
     forgedSuccessToast: 'Pachet .mcpack făurit cu succes:',
     exportedPngsToast: (count) => `${count} fișier(e) .PNG exportate!`,
     closeBtn: 'Închide',
@@ -283,11 +298,10 @@ export const TRANSLATIONS: Record<Locale, TranslationStrings> = {
     modNoise: 'Textură ±6%',
     modNoiseTooltip: 'Adaugă variație subtilă de lumină (±6% HSL) ca în blocurile voxel [Tasta N]',
 
-    eraserBaseOptionLabel: 'Radieră pe Bază:',
-    eraserModeSkin: 'Culoare Piele',
-    eraserModeSkinTooltip: 'Pe stratul de bază, radiera pictează culoarea pielii de bază',
-    eraserModeClear: 'Transparent',
-    eraserModeClearTooltip: 'Pe stratul de bază, radiera face pixelul complet transparent',
+    eraserBaseOptionLabel: 'Culoare Bază (Opacă):',
+    eraserModeSkin: 'Ia Culoarea Activă',
+    eraserModeSkinTooltip:
+      'Pe stratul de Bază radiera restaurează această culoare 100% opacă (fără găuri negre în Java/Education)',
 
     mannequinTitle: 'Părți Vizibile',
     mannequinHint: 'Apasă pe părțile corpului ca să le arăți sau să le ascunzi!',
@@ -374,8 +388,12 @@ export const TRANSLATIONS: Record<Locale, TranslationStrings> = {
     appSubtitle: '3D Voxel Character Skin Forge',
     langToggleTooltip: 'Switch language instantly (Romanian / English)',
 
-    templatesBtn: 'Templates (12)',
-    templatesTooltip: 'Pick one of the 12 offline starter characters',
+    templatesBtn: 'Templates (18)',
+    templatesTooltip: 'Pick one of the 18 universal 100% offline starter characters & mobs',
+    templateTabCharacters: 'Heroes & Outfits (12)',
+    templateTabMobs: 'Creatures / Mobs (6)',
+    templateMobCompatNote:
+      '100% universal — works in Minecraft Education, Bedrock (.mcpack) & Java (.png)',
     templates: {
       explorer: 'Classic Explorer (Steve)',
       adventurer: 'Slim Adventurer (Alex)',
@@ -389,6 +407,12 @@ export const TRANSLATIONS: Record<Locale, TranslationStrings> = {
       mushroom: 'Funky Mushroom Wizard (Alex)',
       jester: 'Disco Rainbow Jester',
       blank: 'Blank Canvas (Fresh Start)',
+      mossBoomer: 'Moss Boomer',
+      voidStalker: 'Void Stalker (Slim 3px)',
+      boneRattler: 'Bone Rattler (Slim 3px)',
+      slimeCube: 'Slime Cube',
+      deepWarden: 'Deep Warden',
+      axolotlOnesie: 'Axolotl Onesie',
     },
 
     skinNamePlaceholder: 'Character name...',
@@ -397,13 +421,13 @@ export const TRANSLATIONS: Record<Locale, TranslationStrings> = {
     saveWardrobeTooltip: 'Save current character into your local Wardrobe',
     openWardrobeBtn: 'Wardrobe',
     openWardrobeTooltip: 'Open My Skins Wardrobe and the .mcpack Pack Builder tray',
-    forgeHeaderBtn: '.mcpack',
-    forgeHeaderTooltip: 'Forge a Minecraft Bedrock .mcpack skin pack!',
+    forgeHeaderBtn: 'Forge .mcpack',
+    forgeHeaderTooltip: 'For Minecraft Education & Bedrock (Windows, iPad, Android)',
 
     importPngBtn: 'Import PNG',
     importPngTooltip: 'Open or drag-and-drop a .png skin (64×64, legacy 64×32, or 128×128 HD)',
-    exportPngBtn: 'PNG',
-    exportPngTooltip: 'Quick-export current skin as a standalone .png file',
+    exportPngBtn: 'Export .png',
+    exportPngTooltip: 'For Minecraft Java Edition (Classic PC / Mac / Linux)',
 
     savedToastPrefix: 'Saved file:',
     savedToWardrobeToast: 'Saved to Wardrobe:',
@@ -442,9 +466,11 @@ export const TRANSLATIONS: Record<Locale, TranslationStrings> = {
     trayUsingCurrentHint:
       'No Wardrobe skins checked — exporting your active editor character!',
     forgeMcpackBtn: 'Forge .mcpack',
-    forgeMcpackTooltip: 'Build a Bedrock Edition .mcpack archive with all selected skins',
-    exportJavaPngsBtn: 'Export PNGs (Java)',
-    exportJavaPngsTooltip: 'Export standalone .png files for Minecraft Java Edition',
+    forgeMcpackSub: 'For Minecraft Education & Bedrock (Windows, iPad, Android)',
+    forgeMcpackTooltip: 'For Minecraft Education & Bedrock (Windows, iPad, Android)',
+    exportJavaPngsBtn: 'Export .png',
+    exportJavaPngsSub: 'For Minecraft Java Edition (Classic PC / Mac / Linux)',
+    exportJavaPngsTooltip: 'For Minecraft Java Edition (Classic PC / Mac / Linux)',
     forgedSuccessToast: 'Forged .mcpack archive:',
     exportedPngsToast: (count) => `Exported ${count} standalone .PNG file(s)!`,
     closeBtn: 'Close',
@@ -486,11 +512,10 @@ export const TRANSLATIONS: Record<Locale, TranslationStrings> = {
     modNoise: 'Auto-Noise',
     modNoiseTooltip: 'Subtle ±6% HSL lightness texture variation per stroke [Key N]',
 
-    eraserBaseOptionLabel: 'Base Eraser:',
-    eraserModeSkin: 'Skin Fill',
-    eraserModeSkinTooltip: 'On the Base layer, Eraser paints the base skin color',
-    eraserModeClear: 'Clear Alpha',
-    eraserModeClearTooltip: 'On the Base layer, Eraser clears pixels to transparent',
+    eraserBaseOptionLabel: 'Base Fill (Opaque):',
+    eraserModeSkin: 'Use Active Color',
+    eraserModeSkinTooltip:
+      'On the Base layer, Eraser restores this 100% opaque color (prevents black holes in Java/Education)',
 
     mannequinTitle: 'Body Visibility',
     mannequinHint: 'Click any body part to show or hide it while painting!',

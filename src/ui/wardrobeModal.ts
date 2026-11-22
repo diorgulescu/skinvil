@@ -47,8 +47,10 @@ export class WardrobeModal {
   private packNameInput!: HTMLInputElement;
   private forgeBtn!: HTMLButtonElement;
   private forgeBtnLabel!: HTMLElement;
+  private forgeBtnSub!: HTMLElement;
   private exportPngsBtn!: HTMLButtonElement;
   private exportPngsLabel!: HTMLElement;
+  private exportPngsSub!: HTMLElement;
 
   constructor(
     client: WardrobeBackendClient,
@@ -214,22 +216,34 @@ export class WardrobeModal {
 
     this.exportPngsBtn = document.createElement('button');
     this.exportPngsBtn.type = 'button';
-    this.exportPngsBtn.className = 'block-btn accent-emerald';
+    this.exportPngsBtn.className = 'block-btn accent-emerald forge-choice-btn';
     const pngIcon = document.createElement('span');
     pngIcon.className = 'btn-icon';
     pngIcon.innerHTML = ICONS.download;
+    const pngCopy = document.createElement('span');
+    pngCopy.className = 'export-btn-copy';
     this.exportPngsLabel = document.createElement('span');
-    this.exportPngsBtn.append(pngIcon, this.exportPngsLabel);
+    this.exportPngsLabel.className = 'export-btn-title';
+    this.exportPngsSub = document.createElement('span');
+    this.exportPngsSub.className = 'export-btn-sub';
+    pngCopy.append(this.exportPngsLabel, this.exportPngsSub);
+    this.exportPngsBtn.append(pngIcon, pngCopy);
     this.exportPngsBtn.addEventListener('click', () => this.handleExportPngs());
 
     this.forgeBtn = document.createElement('button');
     this.forgeBtn.type = 'button';
-    this.forgeBtn.className = 'block-btn accent-gold-forge';
+    this.forgeBtn.className = 'block-btn accent-gold-forge forge-choice-btn';
     const anvilIcon = document.createElement('span');
     anvilIcon.className = 'btn-icon';
     anvilIcon.innerHTML = ICONS.anvilForge;
+    const forgeCopy = document.createElement('span');
+    forgeCopy.className = 'export-btn-copy';
     this.forgeBtnLabel = document.createElement('span');
-    this.forgeBtn.append(anvilIcon, this.forgeBtnLabel);
+    this.forgeBtnLabel.className = 'export-btn-title';
+    this.forgeBtnSub = document.createElement('span');
+    this.forgeBtnSub.className = 'export-btn-sub';
+    forgeCopy.append(this.forgeBtnLabel, this.forgeBtnSub);
+    this.forgeBtn.append(anvilIcon, forgeCopy);
     this.forgeBtn.addEventListener('click', () => this.handleForgeMcpack());
 
     exportBtns.append(this.exportPngsBtn, this.forgeBtn);
@@ -294,8 +308,10 @@ export class WardrobeModal {
       this.packNameInput.value = t.trayPackNameDefault;
     }
     this.forgeBtnLabel.textContent = t.forgeMcpackBtn;
+    this.forgeBtnSub.textContent = t.forgeMcpackSub;
     this.forgeBtn.title = t.forgeMcpackTooltip;
     this.exportPngsLabel.textContent = t.exportJavaPngsBtn;
+    this.exportPngsSub.textContent = t.exportJavaPngsSub;
     this.exportPngsBtn.title = t.exportJavaPngsTooltip;
   }
 

@@ -341,6 +341,76 @@ describe('Brand Identity (app-icon.svg) & UI Shell Cleanup', () => {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(aboutBackdrop.classList.contains('hidden')).toBe(true);
   });
+
+  it('exposes the 6 Mob-Inspired Starter Templates tab inside Templates and shows clear Education/Bedrock/Java export labels', () => {
+    const mount = document.createElement('div');
+    document.body.appendChild(mount);
+    new SkinvilApp(mount);
+
+    // 1. Export buttons in header & Wardrobe tray display exact RO labels & Education/Bedrock/Java subtitles/tooltips
+    const forgeHeaderLabel = mount.querySelector('[data-role="forge-label"]')!;
+    const exportHeaderLabel = mount.querySelector('[data-role="export-label"]')!;
+    expect(forgeHeaderLabel.textContent).toBe('Făurește .mcpack');
+    expect((forgeHeaderLabel.parentElement as HTMLButtonElement).title).toBe(
+      'Pentru Minecraft Education & Bedrock (Windows, iPad, Android)'
+    );
+    expect(exportHeaderLabel.textContent).toBe('Salvează .png');
+    expect((exportHeaderLabel.parentElement as HTMLButtonElement).title).toBe(
+      'Pentru Minecraft Java Edition (Clasic PC / Mac / Linux)'
+    );
+
+    const trayExportBtns = mount.querySelectorAll<HTMLButtonElement>('.forge-choice-btn');
+    expect(trayExportBtns.length).toBe(2);
+    expect(trayExportBtns[0].textContent).toContain('Salvează .png');
+    expect(trayExportBtns[0].textContent).toContain(
+      'Pentru Minecraft Java Edition (Clasic PC / Mac / Linux)'
+    );
+    expect(trayExportBtns[1].textContent).toContain('Făurește .mcpack');
+    expect(trayExportBtns[1].textContent).toContain(
+      'Pentru Minecraft Education & Bedrock (Windows, iPad, Android)'
+    );
+
+    // 2. Templates dropdown has 2 category tabs (12 Characters + 6 Creaturi / Mobs)
+    const tplBtn = mount
+      .querySelector('[data-role="tpl-label"]')!
+      .closest('button') as HTMLButtonElement;
+    expect(tplBtn.textContent).toContain('Șabloane (18)');
+    tplBtn.click();
+
+    const menu = mount.querySelector('.dropdown-menu')!;
+    expect(menu.classList.contains('hidden')).toBe(false);
+
+    const tabs = menu.querySelectorAll<HTMLButtonElement>('.templates-tab-btn');
+    expect(tabs.length).toBe(2);
+    expect(tabs[1].textContent).toContain('Creaturi / Mobs (6)');
+
+    // Clicking "Creaturi / Mobs (6)" keeps menu open and displays the 6 universal mob cards
+    tabs[1].click();
+    expect(menu.classList.contains('hidden')).toBe(false);
+    const visibleMobCards = menu.querySelectorAll(
+      '.template-card-btn:not(.hidden)'
+    );
+    expect(visibleMobCards.length).toBe(6);
+
+    // Clicking Bone Rattler loads Slim (3px) model and closes menu
+    const boneCard = menu.querySelector<HTMLButtonElement>(
+      '.template-card-btn[data-template-id="boneRattler"]'
+    )!;
+    boneCard.click();
+    expect(menu.classList.contains('hidden')).toBe(true);
+
+    // Switch to EN -> verify EN export labels & tooltips
+    const enBtn = mount.querySelectorAll<HTMLButtonElement>('.lang-btn')[1];
+    enBtn.click();
+    expect(forgeHeaderLabel.textContent).toBe('Forge .mcpack');
+    expect((forgeHeaderLabel.parentElement as HTMLButtonElement).title).toBe(
+      'For Minecraft Education & Bedrock (Windows, iPad, Android)'
+    );
+    expect(exportHeaderLabel.textContent).toBe('Export .png');
+    expect((exportHeaderLabel.parentElement as HTMLButtonElement).title).toBe(
+      'For Minecraft Java Edition (Classic PC / Mac / Linux)'
+    );
+  });
 });
 
 describe('Seamless Desktop 3D Viewport Mouse & Camera Controls', () => {

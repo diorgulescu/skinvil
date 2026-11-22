@@ -2,14 +2,15 @@
 import { base64ToUint8Array, uint8ArrayToBase64 } from '../core/bytes';
 import {
   PaintController,
-  type BaseEraserMode,
   type PaintSettings,
   type ToolId,
 } from '../core/paintTools';
 import { SkinCanvasEngine } from '../core/skinCanvas';
 import {
+  extractTemplateFace8x8,
   generateStarterSkin,
   STARTER_TEMPLATES,
+  type StarterTemplateCategory,
   type StarterTemplateId,
 } from '../core/starterSkins';
 import type { LayerKind, ModelType } from '../core/uvMap';
@@ -68,7 +69,14 @@ export class SkinvilApp {
   private subtitleEl!: HTMLElement;
   private templatesBtn!: HTMLButtonElement;
   private templatesMenu!: HTMLElement;
-  private templateItemBtns!: Record<StarterTemplateId, HTMLButtonElement>;
+  private tplTabCharactersBtn!: HTMLButtonElement;
+  private tplTabMobsBtn!: HTMLButtonElement;
+  private tplCompatNoteEl!: HTMLElement;
+  private activeTemplateCategory: StarterTemplateCategory = 'characters';
+  private templateItemBtns!: Record<
+    StarterTemplateId,
+    { btn: HTMLButtonElement; labelEl: HTMLElement; category: StarterTemplateCategory }
+  >;
 
   private importBtn!: HTMLButtonElement;
   private fileInput!: HTMLInputElement;
@@ -108,7 +116,6 @@ export class SkinvilApp {
   private eraserOptionsRow!: HTMLElement;
   private eraserOptLabel!: HTMLElement;
   private eraserSkinBtn!: HTMLButtonElement;
-  private eraserClearBtn!: HTMLButtonElement;
   private eraserSkinSwatchBtn!: HTMLButtonElement;
 
   private modifiersTitleEl!: HTMLElement;
@@ -318,19 +325,75 @@ export class SkinvilApp {
 
     this.templatesMenu = document.createElement('div');
     this.templatesMenu.className = 'dropdown-menu hidden';
+    this.templatesMenu.addEventListener('click', (e) => e.stopPropagation());
 
-    this.templateItemBtns = {} as Record<StarterTemplateId, HTMLButtonElement>;
+    const tplTabsRow = document.createElement('div');
+    tplTabsRow.className = 'templates-tabs';
+
+    this.tplTabCharactersBtn = document.createElement('button');
+    this.tplTabCharactersBtn.type = 'button';
+    this.tplTabCharactersBtn.className = 'templates-tab-btn active';
+    this.tplTabCharactersBtn.dataset.category = 'characters';
+    this.tplTabCharactersBtn.addEventListener('click', () =>
+      this.setTemplateCategory('characters')
+    );
+
+    this.tplTabMobsBtn = document.createElement('button');
+    this.tplTabMobsBtn.type = 'button';
+    this.tplTabMobsBtn.className = 'templates-tab-btn';
+    this.tplTabMobsBtn.dataset.category = 'mobs';
+    this.tplTabMobsBtn.addEventListener('click', () => this.setTemplateCategory('mobs'));
+
+    tplTabsRow.append(this.tplTabCharactersBtn, this.tplTabMobsBtn);
+
+    this.tplCompatNoteEl = document.createElement('div');
+    this.tplCompatNoteEl.className = 'templates-compat-note hidden';
+
+    const tplCardsGrid = document.createElement('div');
+    tplCardsGrid.className = 'templates-cards-grid';
+
+    this.templateItemBtns = {} as Record<
+      StarterTemplateId,
+      { btn: HTMLButtonElement; labelEl: HTMLElement; category: StarterTemplateCategory }
+    >;
     for (const meta of STARTER_TEMPLATES) {
       const item = document.createElement('button');
       item.type = 'button';
-      item.className = 'dropdown-item';
+      item.className = 'dropdown-item template-card-btn';
+      item.dataset.templateId = meta.id;
+      item.dataset.category = meta.category;
+      if (meta.category !== this.activeTemplateCategory) {
+        item.classList.add('hidden');
+      }
+
+      const thumbCanvas = document.createElement('canvas');
+      thumbCanvas.width = 8;
+      thumbCanvas.height = 8;
+      thumbCanvas.className = 'tpl-face-thumb';
+      const thumbCtx = thumbCanvas.getContext('2d');
+      if (thumbCtx && typeof thumbCtx.putImageData === 'function') {
+        thumbCtx.imageSmoothingEnabled = false;
+        const faceRgba = extractTemplateFace8x8(meta.id, meta.defaultModel);
+        thumbCtx.putImageData(new ImageData(new Uint8ClampedArray(faceRgba), 8, 8), 0, 0);
+      }
+
+      const labelEl = document.createElement('span');
+      labelEl.className = 'tpl-card-name';
+
+      const geomBadge = document.createElement('span');
+      geomBadge.className = `tpl-geom-tag ${meta.defaultModel === 'slim' ? 'is-slim' : 'is-classic'}`;
+      geomBadge.textContent = meta.defaultModel === 'slim' ? '3px' : '4px';
+
+      item.append(thumbCanvas, labelEl, geomBadge);
       item.addEventListener('click', () => {
         this.templatesMenu.classList.add('hidden');
-        this.applyStarterTemplate(meta.id, meta.defaultModel);
+        this.applyStarterTemplate(meta.id, meta.defaultModel, meta.baseColorHex);
       });
-      this.templateItemBtns[meta.id] = item;
-      this.templatesMenu.appendChild(item);
+      this.templateItemBtns[meta.id] = { btn: item, labelEl, category: meta.category };
+      tplCardsGrid.appendChild(item);
     }
+
+    this.templatesMenu.append(tplTabsRow, this.tplCompatNoteEl, tplCardsGrid);
 
     this.templatesBtn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -496,7 +559,7 @@ export class SkinvilApp {
       eyedropper: makeToolBtn('eyedropper', ICONS.eyedropper),
     };
 
-    // Base Eraser Options
+    // Base Eraser Options (always 100% opaque alpha=255 for Education/Java/Bedrock compatibility)
     this.eraserOptionsRow = document.createElement('div');
     this.eraserOptionsRow.className = 'eraser-options-card hidden';
 
@@ -506,31 +569,23 @@ export class SkinvilApp {
     const eraserBtnGroup = document.createElement('div');
     eraserBtnGroup.className = 'eraser-opt-btns';
 
+    const syncActiveToBaseFill = () => {
+      this.settings.baseSkinHex = this.settings.colorHex;
+      this.eraserSkinSwatchBtn.style.backgroundColor = this.settings.baseSkinHex;
+    };
+
     this.eraserSkinBtn = document.createElement('button');
     this.eraserSkinBtn.type = 'button';
     this.eraserSkinBtn.className = 'chip-toggle active';
-    this.eraserSkinBtn.addEventListener('click', () => this.setBaseEraserMode('skin'));
+    this.eraserSkinBtn.addEventListener('click', syncActiveToBaseFill);
 
     this.eraserSkinSwatchBtn = document.createElement('button');
     this.eraserSkinSwatchBtn.type = 'button';
     this.eraserSkinSwatchBtn.className = 'mini-skin-swatch';
     this.eraserSkinSwatchBtn.style.backgroundColor = this.settings.baseSkinHex;
-    this.eraserSkinSwatchBtn.title = 'Set current color as Base Skin Tone';
-    this.eraserSkinSwatchBtn.addEventListener('click', () => {
-      this.settings.baseSkinHex = this.settings.colorHex;
-      this.eraserSkinSwatchBtn.style.backgroundColor = this.settings.baseSkinHex;
-    });
+    this.eraserSkinSwatchBtn.addEventListener('click', syncActiveToBaseFill);
 
-    this.eraserClearBtn = document.createElement('button');
-    this.eraserClearBtn.type = 'button';
-    this.eraserClearBtn.className = 'chip-toggle';
-    this.eraserClearBtn.addEventListener('click', () => this.setBaseEraserMode('clear'));
-
-    eraserBtnGroup.append(
-      this.eraserSkinBtn,
-      this.eraserSkinSwatchBtn,
-      this.eraserClearBtn
-    );
+    eraserBtnGroup.append(this.eraserSkinBtn, this.eraserSkinSwatchBtn);
     this.eraserOptionsRow.append(this.eraserOptLabel, eraserBtnGroup);
 
     // Modifiers
@@ -725,9 +780,26 @@ export class SkinvilApp {
     mountEl.appendChild(shell);
   }
 
-  private applyStarterTemplate(id: StarterTemplateId, defaultModel: ModelType): void {
+  private setTemplateCategory(category: StarterTemplateCategory): void {
+    this.activeTemplateCategory = category;
+    this.tplTabCharactersBtn.classList.toggle('active', category === 'characters');
+    this.tplTabMobsBtn.classList.toggle('active', category === 'mobs');
+    this.tplCompatNoteEl.classList.toggle('hidden', category !== 'mobs');
+    for (const meta of STARTER_TEMPLATES) {
+      const entry = this.templateItemBtns[meta.id];
+      entry.btn.classList.toggle('hidden', entry.category !== category);
+    }
+  }
+
+  private applyStarterTemplate(
+    id: StarterTemplateId,
+    defaultModel: ModelType,
+    baseColorHex: string
+  ): void {
     this.activeWardrobeId = null;
     this.unmodifiedHdBytes = null;
+    this.settings.baseSkinHex = baseColorHex;
+    this.eraserSkinSwatchBtn.style.backgroundColor = baseColorHex;
     this.setModel(defaultModel);
     const skin = generateStarterSkin(id, defaultModel);
     this.engine.replaceWithImageData(skin, true);
@@ -948,11 +1020,6 @@ export class SkinvilApp {
     this.syncToolButtons();
   }
 
-  private setBaseEraserMode(mode: BaseEraserMode): void {
-    this.settings.baseEraserMode = mode;
-    this.syncToolButtons();
-  }
-
   private setModel(model: ModelType): void {
     this.settings.model = model;
     this.stage3D.setModelType(model);
@@ -971,14 +1038,6 @@ export class SkinvilApp {
       this.toolBtns[id].btn.classList.toggle('active', this.settings.tool === id);
     });
     this.eraserOptionsRow.classList.toggle('hidden', this.settings.tool !== 'eraser');
-    this.eraserSkinBtn.classList.toggle(
-      'active',
-      this.settings.baseEraserMode === 'skin'
-    );
-    this.eraserClearBtn.classList.toggle(
-      'active',
-      this.settings.baseEraserMode === 'clear'
-    );
     this.mirrorBtn.classList.toggle('active', this.settings.mirrorSymmetry);
     this.noiseBtn.classList.toggle('active', this.settings.autoNoise);
   }
@@ -1028,8 +1087,11 @@ export class SkinvilApp {
     this.templatesBtn.querySelector('[data-role="tpl-label"]')!.textContent =
       t.templatesBtn;
     this.templatesBtn.title = t.templatesTooltip;
+    this.tplTabCharactersBtn.textContent = t.templateTabCharacters;
+    this.tplTabMobsBtn.textContent = t.templateTabMobs;
+    this.tplCompatNoteEl.textContent = t.templateMobCompatNote;
     for (const meta of STARTER_TEMPLATES) {
-      this.templateItemBtns[meta.id].textContent = t.templates[meta.id];
+      this.templateItemBtns[meta.id].labelEl.textContent = t.templates[meta.id];
     }
 
     this.importBtn.querySelector('[data-role="import-label"]')!.textContent =
@@ -1087,8 +1149,7 @@ export class SkinvilApp {
     this.eraserOptLabel.textContent = t.eraserBaseOptionLabel;
     this.eraserSkinBtn.textContent = t.eraserModeSkin;
     this.eraserSkinBtn.title = t.eraserModeSkinTooltip;
-    this.eraserClearBtn.textContent = t.eraserModeClear;
-    this.eraserClearBtn.title = t.eraserModeClearTooltip;
+    this.eraserSkinSwatchBtn.title = t.eraserModeSkinTooltip;
 
     this.modifiersTitleEl.textContent = t.modifiersSectionTitle;
     this.mirrorLabelEl.textContent = t.modMirror;
