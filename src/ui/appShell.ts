@@ -15,6 +15,11 @@ import {
 } from '../core/starterSkins';
 import type { LayerKind, ModelType } from '../core/uvMap';
 import {
+  generateBackgroundThumbRgba,
+  STAGE_BACKGROUNDS,
+  type StageBackgroundId,
+} from '../core/voxelBackgrounds';
+import {
   isTauriDesktop,
   WardrobeBackendClient,
   type McpackSkinPayload,
@@ -123,6 +128,18 @@ export class SkinvilApp {
   private mirrorLabelEl!: HTMLElement;
   private noiseBtn!: HTMLButtonElement;
   private noiseLabelEl!: HTMLElement;
+
+  private activeBackgroundId: StageBackgroundId = 'none';
+  private bgMenuThumbsRendered = false;
+  private bgSelectBtn!: HTMLButtonElement;
+  private bgBtnSwatchCanvas!: HTMLCanvasElement;
+  private bgBtnPrefixEl!: HTMLElement;
+  private bgBtnCurrentEl!: HTMLElement;
+  private bgPickerMenu!: HTMLElement;
+  private bgOptionBtns!: Record<
+    StageBackgroundId,
+    { btn: HTMLButtonElement; labelEl: HTMLElement; thumbCanvas: HTMLCanvasElement }
+  >;
 
   private resetViewBtn!: HTMLButtonElement;
   private resetViewLabelEl!: HTMLElement;
@@ -397,10 +414,12 @@ export class SkinvilApp {
 
     this.templatesBtn.addEventListener('click', (e) => {
       e.stopPropagation();
+      this.closeBackgroundMenu();
       this.templatesMenu.classList.toggle('hidden');
     });
     document.addEventListener('click', () => {
       this.templatesMenu.classList.add('hidden');
+      this.closeBackgroundMenu();
     });
     templateDropdown.append(this.templatesBtn, this.templatesMenu);
 
@@ -654,6 +673,98 @@ export class SkinvilApp {
     const cameraHud = document.createElement('div');
     cameraHud.className = 'viewport-hud-top';
 
+    // Minecraft World Background Selector (top-left of 3D stage; defaults to 'none')
+    const bgDropdown = document.createElement('div');
+    bgDropdown.className = 'dropdown-wrap hud-bg-dropdown';
+
+    this.bgSelectBtn = document.createElement('button');
+    this.bgSelectBtn.type = 'button';
+    this.bgSelectBtn.className = 'block-btn hud-bg-btn';
+    this.bgSelectBtn.setAttribute('aria-haspopup', 'menu');
+    this.bgSelectBtn.setAttribute('aria-expanded', 'false');
+
+    this.bgBtnSwatchCanvas = document.createElement('canvas');
+    this.bgBtnSwatchCanvas.width = 64;
+    this.bgBtnSwatchCanvas.height = 44;
+    this.bgBtnSwatchCanvas.className = 'bg-btn-swatch';
+    this.drawBackgroundThumb(this.bgBtnSwatchCanvas, this.activeBackgroundId);
+
+    this.bgBtnPrefixEl = document.createElement('span');
+    this.bgBtnPrefixEl.className = 'bg-btn-prefix';
+    this.bgBtnPrefixEl.dataset.role = 'bg-prefix';
+
+    this.bgBtnCurrentEl = document.createElement('span');
+    this.bgBtnCurrentEl.className = 'bg-btn-current';
+    this.bgBtnCurrentEl.dataset.role = 'bg-current';
+
+    const bgCaret = document.createElement('span');
+    bgCaret.className = 'btn-icon bg-btn-caret';
+    bgCaret.innerHTML = ICONS.chevronDown;
+
+    this.bgSelectBtn.append(
+      this.bgBtnSwatchCanvas,
+      this.bgBtnPrefixEl,
+      this.bgBtnCurrentEl,
+      bgCaret
+    );
+
+    this.bgPickerMenu = document.createElement('div');
+    this.bgPickerMenu.className = 'bg-picker-menu hidden';
+    this.bgPickerMenu.setAttribute('role', 'menu');
+    this.bgPickerMenu.addEventListener('click', (e) => e.stopPropagation());
+
+    this.bgOptionBtns = {} as Record<
+      StageBackgroundId,
+      { btn: HTMLButtonElement; labelEl: HTMLElement; thumbCanvas: HTMLCanvasElement }
+    >;
+
+    for (const meta of STAGE_BACKGROUNDS) {
+      const optBtn = document.createElement('button');
+      optBtn.type = 'button';
+      optBtn.className = `bg-option-btn${meta.id === 'none' ? ' is-none-option' : ''}`;
+      optBtn.classList.toggle('active', meta.id === this.activeBackgroundId);
+      optBtn.dataset.bgId = meta.id;
+      optBtn.setAttribute('role', 'menuitemradio');
+      optBtn.setAttribute('aria-checked', String(meta.id === this.activeBackgroundId));
+
+      const optThumb = document.createElement('canvas');
+      optThumb.width = 96;
+      optThumb.height = 64;
+      optThumb.className = 'bg-option-thumb';
+      if (meta.id === 'none') {
+        this.drawBackgroundThumb(optThumb, 'none');
+      }
+
+      const optLabel = document.createElement('span');
+      optLabel.className = 'bg-option-label';
+
+      optBtn.append(optThumb, optLabel);
+      optBtn.addEventListener('click', () => {
+        this.setStageBackground(meta.id);
+        this.closeBackgroundMenu();
+      });
+
+      this.bgOptionBtns[meta.id] = {
+        btn: optBtn,
+        labelEl: optLabel,
+        thumbCanvas: optThumb,
+      };
+      this.bgPickerMenu.appendChild(optBtn);
+    }
+
+    this.bgSelectBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.templatesMenu.classList.add('hidden');
+      const nextHidden = !this.bgPickerMenu.classList.contains('hidden');
+      if (!nextHidden) {
+        this.ensureBackgroundMenuThumbs();
+      }
+      this.bgPickerMenu.classList.toggle('hidden', nextHidden);
+      this.bgSelectBtn.setAttribute('aria-expanded', String(!nextHidden));
+    });
+
+    bgDropdown.append(this.bgSelectBtn, this.bgPickerMenu);
+
     this.resetViewBtn = document.createElement('button');
     this.resetViewBtn.type = 'button';
     this.resetViewBtn.className = 'block-btn hud-reset-btn';
@@ -664,7 +775,7 @@ export class SkinvilApp {
     this.resetViewBtn.append(rvIcon, this.resetViewLabelEl);
     this.resetViewBtn.addEventListener('click', () => this.stage3D.resetView());
 
-    cameraHud.append(this.resetViewBtn);
+    cameraHud.append(bgDropdown, this.resetViewBtn);
 
     const bottomHud = document.createElement('div');
     bottomHud.className = 'viewport-hud-bottom';
@@ -1020,6 +1131,50 @@ export class SkinvilApp {
     this.syncToolButtons();
   }
 
+  private drawBackgroundThumb(
+    canvas: HTMLCanvasElement,
+    id: StageBackgroundId
+  ): void {
+    const ctx = canvas.getContext('2d');
+    if (!ctx || typeof ctx.putImageData !== 'function') return;
+    ctx.imageSmoothingEnabled = false;
+    const rgba = generateBackgroundThumbRgba(id, canvas.width, canvas.height);
+    ctx.putImageData(
+      new ImageData(new Uint8ClampedArray(rgba), canvas.width, canvas.height),
+      0,
+      0
+    );
+  }
+
+  private ensureBackgroundMenuThumbs(): void {
+    if (this.bgMenuThumbsRendered) return;
+    this.bgMenuThumbsRendered = true;
+    for (const meta of STAGE_BACKGROUNDS) {
+      if (meta.id !== 'none') {
+        this.drawBackgroundThumb(this.bgOptionBtns[meta.id].thumbCanvas, meta.id);
+      }
+    }
+  }
+
+  private closeBackgroundMenu(): void {
+    if (!this.bgPickerMenu) return;
+    this.bgPickerMenu.classList.add('hidden');
+    this.bgSelectBtn?.setAttribute('aria-expanded', 'false');
+  }
+
+  public setStageBackground(id: StageBackgroundId): void {
+    this.activeBackgroundId = id;
+    this.stage3D.setBackground(id);
+    this.drawBackgroundThumb(this.bgBtnSwatchCanvas, id);
+    this.bgBtnCurrentEl.textContent = this.i18n.t.backgrounds[id];
+    for (const meta of STAGE_BACKGROUNDS) {
+      const isSelected = meta.id === id;
+      const item = this.bgOptionBtns[meta.id];
+      item.btn.classList.toggle('active', isSelected);
+      item.btn.setAttribute('aria-checked', String(isSelected));
+    }
+  }
+
   private setModel(model: ModelType): void {
     this.settings.model = model;
     this.stage3D.setModelType(model);
@@ -1157,6 +1312,13 @@ export class SkinvilApp {
     this.noiseLabelEl.textContent = t.modNoise;
     this.noiseBtn.title = t.modNoiseTooltip;
 
+    this.bgBtnPrefixEl.textContent = `${t.backgroundBtnLabel}:`;
+    this.bgBtnCurrentEl.textContent = t.backgrounds[this.activeBackgroundId];
+    this.bgSelectBtn.title = t.backgroundBtnTooltip;
+    for (const meta of STAGE_BACKGROUNDS) {
+      this.bgOptionBtns[meta.id].labelEl.textContent = t.backgrounds[meta.id];
+    }
+
     this.resetViewLabelEl.textContent = t.resetViewBtn;
     this.resetViewBtn.title = t.resetViewTooltip;
 
@@ -1189,6 +1351,11 @@ export class SkinvilApp {
 
       if (e.key === 'Escape' && this.wardrobeModal.isOpen) {
         this.wardrobeModal.close();
+        return;
+      }
+
+      if (e.key === 'Escape' && !this.bgPickerMenu.classList.contains('hidden')) {
+        this.closeBackgroundMenu();
         return;
       }
 

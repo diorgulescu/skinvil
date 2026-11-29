@@ -4,6 +4,12 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { PaintController, PaintSettings } from '../core/paintTools';
 import type { SkinCanvasEngine } from '../core/skinCanvas';
 import {
+  DEFAULT_CUBEMAP_FACE_SIZE,
+  generateCubemapFacesRgba,
+  type ActiveWorldBackgroundId,
+  type StageBackgroundId,
+} from '../core/voxelBackgrounds';
+import {
   ALL_PART_IDS,
   applySkinBoxUVs,
   getMirroredTarget,
@@ -49,6 +55,12 @@ export class SkinStage3D {
   private readonly skinTexture: THREE.CanvasTexture;
   private readonly baseMaterial: THREE.MeshLambertMaterial;
   private readonly outerMaterial: THREE.MeshLambertMaterial;
+  private readonly floorGrid: THREE.GridHelper;
+  private readonly backgroundCache = new Map<
+    ActiveWorldBackgroundId,
+    THREE.CubeTexture
+  >();
+  private backgroundId: StageBackgroundId = 'none';
 
   private readonly characterRoot = new THREE.Group();
   private readonly joints: Record<
@@ -135,7 +147,9 @@ export class SkinStage3D {
       grid.material.opacity = 0.45;
     }
     grid.position.y = -0.04;
-    this.scene.add(grid);
+    this.floorGrid = grid;
+    this.scene.add(this.floorGrid);
+    this.container.dataset.background = 'none';
 
     // 2. Camera & Renderer
     const w = Math.max(320, container.clientWidth);
@@ -492,6 +506,52 @@ export class SkinStage3D {
     this.camera.position.set(14, 21, 52);
     this.controls.target.set(0, 16.2, 0);
     this.controls.update();
+  }
+
+  public setBackground(next: StageBackgroundId): void {
+    this.backgroundId = next;
+    this.container.dataset.background = next;
+
+    if (next === 'none') {
+      this.scene.background = null;
+      this.floorGrid.visible = true;
+      return;
+    }
+
+    let cubeTex = this.backgroundCache.get(next);
+    if (!cubeTex) {
+      const faceSize = DEFAULT_CUBEMAP_FACE_SIZE;
+      const facesRgba = generateCubemapFacesRgba(next, faceSize);
+      const canvases = facesRgba.map((rgba) => {
+        const c = document.createElement('canvas');
+        c.width = faceSize;
+        c.height = faceSize;
+        const ctx = c.getContext('2d');
+        if (ctx && typeof ctx.putImageData === 'function') {
+          ctx.putImageData(
+            new ImageData(new Uint8ClampedArray(rgba), faceSize, faceSize),
+            0,
+            0
+          );
+        }
+        return c;
+      });
+
+      cubeTex = new THREE.CubeTexture(canvases);
+      cubeTex.magFilter = THREE.LinearFilter;
+      cubeTex.minFilter = THREE.LinearFilter;
+      cubeTex.generateMipmaps = false;
+      cubeTex.colorSpace = THREE.SRGBColorSpace;
+      cubeTex.needsUpdate = true;
+      this.backgroundCache.set(next, cubeTex);
+    }
+
+    this.scene.background = cubeTex;
+    this.floorGrid.visible = false;
+  }
+
+  public getBackground(): StageBackgroundId {
+    return this.backgroundId;
   }
 
   public get isPaintingActive(): boolean {
@@ -972,6 +1032,10 @@ export class SkinStage3D {
     window.removeEventListener('pointercancel', this.handleWindowPointerEnd);
     this.resizeObserver.disconnect();
     this.controls.dispose();
+    for (const tex of this.backgroundCache.values()) {
+      tex.dispose();
+    }
+    this.backgroundCache.clear();
     this.renderer.dispose();
   }
 }

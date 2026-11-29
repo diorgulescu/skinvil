@@ -2,6 +2,7 @@
 import type { PaletteCategoryId } from '../core/palettes';
 import type { StarterTemplateId } from '../core/starterSkins';
 import type { FaceName, PartId } from '../core/uvMap';
+import type { StageBackgroundId } from '../core/voxelBackgrounds';
 
 export type Locale = 'ro' | 'en';
 
@@ -126,6 +127,10 @@ export interface TranslationStrings {
   allOff: string;
 
   // 3D Viewport Controls & Poses
+  backgroundBtnLabel: string;
+  backgroundBtnTooltip: string;
+  backgrounds: Record<StageBackgroundId, string>;
+
   resetViewBtn: string;
   resetViewTooltip: string;
 
@@ -311,6 +316,18 @@ export const TRANSLATIONS: Record<Locale, TranslationStrings> = {
     toggleAllOuterTooltip: 'Arată sau ascunde tot stratul exterior (pălărie, jachetă, mâneci, pantaloni)',
     allOn: 'Tot',
     allOff: 'Nimic',
+
+    backgroundBtnLabel: 'Fundal',
+    backgroundBtnTooltip: 'Alege un fundal Minecraft voxel în spatele personajului',
+    backgrounds: {
+      none: 'Fără Fundal',
+      overworldDay: 'Câmpie Însorită',
+      sunsetPlains: 'Apus Auriu',
+      starryNight: 'Noapte Înstelată',
+      snowyTaiga: 'Vârfuri Înzăpezite',
+      netherRealm: 'Tărâmul Nether',
+      endVoid: 'Vidul End',
+    },
 
     resetViewBtn: 'Centrare',
     resetViewTooltip: 'Adu camera înapoi în fața personajului',
@@ -525,6 +542,19 @@ export const TRANSLATIONS: Record<Locale, TranslationStrings> = {
     toggleAllOuterTooltip: 'Show or hide all 6 Outer clothing/armor parts',
     allOn: 'All',
     allOff: 'None',
+
+    backgroundBtnLabel: 'Background',
+    backgroundBtnTooltip:
+      'Choose a Minecraft-style voxel world background behind your character',
+    backgrounds: {
+      none: 'No Background',
+      overworldDay: 'Sunny Overworld',
+      sunsetPlains: 'Sunset Horizon',
+      starryNight: 'Starry Night',
+      snowyTaiga: 'Snowy Taiga',
+      netherRealm: 'Nether Wastes',
+      endVoid: 'The End',
+    },
 
     resetViewBtn: 'Reset View',
     resetViewTooltip: 'Reset camera back to the front hero view',

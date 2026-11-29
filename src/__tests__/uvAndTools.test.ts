@@ -23,6 +23,12 @@ if (typeof globalThis.ImageData === 'undefined') {
 
 import * as THREE from 'three';
 import {
+  cubeFaceTexelToWorldRay,
+  generateBackgroundThumbRgba,
+  generateCubemapFacesRgba,
+  STAGE_BACKGROUNDS,
+} from '../core/voxelBackgrounds';
+import {
   ALL_PART_IDS,
   applySkinBoxUVs,
   BASE_PART_IDS,
@@ -529,5 +535,51 @@ describe('Mirror Symmetry, Noise, Bucket Fill & 50-Step Undo/Redo', () => {
       { name: 'manifest.json', data: new TextEncoder().encode('{}') },
     ]);
     expect([zip[0], zip[1], zip[2], zip[3]]).toEqual([0x50, 0x4b, 0x03, 0x04]);
+  });
+
+  it('generates seamless 6-face procedural voxel cubemaps and thumbnails for all stage backgrounds', () => {
+    expect(STAGE_BACKGROUNDS.map((b) => b.id)).toEqual([
+      'none',
+      'overworldDay',
+      'sunsetPlains',
+      'starryNight',
+      'snowyTaiga',
+      'netherRealm',
+      'endVoid',
+    ]);
+
+    // Verify adjacent cubemap edges map to matching world rays (e.g., right edge of +X meets left edge of -Z)
+    const size = 32;
+    for (let row = 0; row < size; row++) {
+      const rPxRight = cubeFaceTexelToWorldRay(0, size - 1, row, size);
+      const rNzLeft = cubeFaceTexelToWorldRay(5, 0, row, size);
+      expect(rPxRight[0]).toBeCloseTo(rNzLeft[0], 1);
+      expect(rPxRight[1]).toBeCloseTo(rNzLeft[1], 2);
+      expect(rPxRight[2]).toBeCloseTo(rNzLeft[2], 1);
+    }
+
+    // Generate high-res thumbnails for all 7 presets (including 'none') and cubemap faces for all 6 world biomes
+    const seenSignatures = new Set<string>();
+    for (const meta of STAGE_BACKGROUNDS) {
+      const thumb = generateBackgroundThumbRgba(meta.id, 96, 64);
+      expect(thumb.length).toBe(96 * 64 * 4);
+      for (let i = 3; i < thumb.length; i += 4) {
+        expect(thumb[i]).toBe(255);
+      }
+
+      if (meta.id !== 'none') {
+        const faces = generateCubemapFacesRgba(meta.id, 32);
+        expect(faces.length).toBe(6);
+        for (const face of faces) {
+          expect(face.length).toBe(32 * 32 * 4);
+          expect(face[3]).toBe(255);
+        }
+        // Front sky + ground sample signature confirms each biome renders a distinct palette
+        const nz = faces[5];
+        const sig = `${nz[0]},${nz[1]},${nz[2]}|${nz[nz.length - 4]},${nz[nz.length - 3]},${nz[nz.length - 2]}`;
+        seenSignatures.add(sig);
+      }
+    }
+    expect(seenSignatures.size).toBe(6);
   });
 });

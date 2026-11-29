@@ -77,6 +77,10 @@ export const ICONS = {
     <path d="M12 2V5M12 19V22M2 12H5M19 12H22"/>
   </svg>`,
 
+  chevronDown: `<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true">
+    <path d="M4 6L8 10L12 6"/>
+  </svg>`,
+
   pauseMotion: `<svg viewBox="0 0 24 24" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true">
     <rect x="5" y="4" width="5" height="16" fill="currentColor"/>
     <rect x="14" y="4" width="5" height="16" fill="currentColor"/>

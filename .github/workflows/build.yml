@@ -100,6 +100,34 @@ jobs:
       - name: Run Rust backend unit tests
         run: cargo test --manifest-path src-tauri/Cargo.toml
 
+      - name: Configure optional Apple code signing & notarization
+        if: runner.os == 'macOS'
+        env:
+          SECRET_CERT: ${{ secrets.APPLE_CERTIFICATE }}
+          SECRET_CERT_PWD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          SECRET_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          SECRET_APPLE_ID: ${{ secrets.APPLE_ID }}
+          SECRET_APPLE_PWD: ${{ secrets.APPLE_PASSWORD }}
+          SECRET_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          SECRET_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          SECRET_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          SECRET_API_KEY_PATH: ${{ secrets.APPLE_API_KEY_PATH }}
+        run: |
+          if [ -n "$SECRET_IDENTITY" ] && [ -n "$SECRET_CERT" ]; then
+            printf 'APPLE_CERTIFICATE=%s\n' "$(printf '%s' "$SECRET_CERT" | tr -d '\r\n')" >> "$GITHUB_ENV"
+            printf 'APPLE_CERTIFICATE_PASSWORD=%s\n' "$SECRET_CERT_PWD" >> "$GITHUB_ENV"
+            printf 'APPLE_SIGNING_IDENTITY=%s\n' "$SECRET_IDENTITY" >> "$GITHUB_ENV"
+            if [ -n "$SECRET_APPLE_ID" ]; then printf 'APPLE_ID=%s\n' "$SECRET_APPLE_ID" >> "$GITHUB_ENV"; fi
+            if [ -n "$SECRET_APPLE_PWD" ]; then printf 'APPLE_PASSWORD=%s\n' "$SECRET_APPLE_PWD" >> "$GITHUB_ENV"; fi
+            if [ -n "$SECRET_TEAM_ID" ]; then printf 'APPLE_TEAM_ID=%s\n' "$SECRET_TEAM_ID" >> "$GITHUB_ENV"; fi
+            if [ -n "$SECRET_API_KEY" ]; then printf 'APPLE_API_KEY=%s\n' "$SECRET_API_KEY" >> "$GITHUB_ENV"; fi
+            if [ -n "$SECRET_API_ISSUER" ]; then printf 'APPLE_API_ISSUER=%s\n' "$SECRET_API_ISSUER" >> "$GITHUB_ENV"; fi
+            if [ -n "$SECRET_API_KEY_PATH" ]; then printf 'APPLE_API_KEY_PATH=%s\n' "$SECRET_API_KEY_PATH" >> "$GITHUB_ENV"; fi
+            echo "Apple Developer ID signing enabled."
+          else
+            echo "No Apple Developer certificate secrets configured; using ad-hoc signing ('-') from tauri.conf.json."
+          fi
+
       - name: Build Tauri desktop binaries & installers
         env:
           NO_STRIP: 'true'

@@ -23,7 +23,7 @@ Designed for ages 6–12 with an instant **Romanian (`RO`) / English (`EN`)** bi
   - Single-source-of-truth `64×64` RGBA canvas bound to a `THREE.CanvasTexture` (`NearestFilter`, `SRGBColorSpace`) with custom per-face UV clamping shaders (preventing MSAA texel bleed on transparent Outer layers) and a **50-step Undo/Redo** stack (`Cmd/Ctrl+Z`, `Cmd/Ctrl+Shift+Z`, `Cmd/Ctrl+Y`).
   - **Active Paint Layer (`[L]`) & Interactive 2D Mini-Mannequin**: Dedicated **Base Body** vs **3D Outer** layer switch (auto-enabling Outer visibility when selected) paired with a clickable 2D mannequin that toggles all 6 Base parts and 6 Outer parts independently.
   - **Live Classic / Slim Geometry & Real-Time Animated Poses**: Instant switching between **Classic "Steve" (4px arms)** and **Slim "Alex" (3px arms)**, plus anatomical `THREE.Group` joint pivots driving real-time **Stand** (gentle idle breathing), **Walk** (authentic voxel stride with body bob and head look), **Action** (hero sprint with forward torso lean), and strictly static **Spread / T-Pose** (motionless for inner-limb pixel work). Pose motion **freezes automatically mid-stroke** while painting on the character and includes a compact **Play / Pause (`⏸ / ▶`)** button next to the pose bar.
-  - **Zero-Mode-Switching 3D Desktop Controls**: Left-click directly on the character to paint, left-drag empty background or right-drag anywhere (even over the model) to orbit, middle-drag to pan, and scroll wheel to zoom — with dynamic `crosshair` / `grab` / `grabbing` cursors, 3D hover pixel + mirror-ghost preview, and a collapsible synced `64×64` 2D UV grid editor.
+  - **Zero-Mode-Switching 3D Desktop Controls & Voxel World Backgrounds**: Left-click directly on the character to paint, left-drag empty background or right-drag anywhere (even over the model) to orbit, middle-drag to pan, and scroll wheel to zoom — with dynamic `crosshair` / `grab` / `grabbing` cursors, 3D hover pixel + mirror-ghost preview, optional **3D Minecraft-style Voxel Skybox Backgrounds** (*No Background* by default, plus *Sunny Overworld*, *Sunset Horizon*, *Starry Night*, *Snowy Taiga*, *Nether Wastes*, and *The End*), and a collapsible synced `64×64` 2D UV grid editor.
 - **Voxel Paint Tools & Curated Palettes**: **Pencil (1px)**, **Eraser** (`alpha = 0` on Outer layer; solid `alpha = 255` base fill on Base layer to prevent black holes in Minecraft Java & Education), **UV-Face-Bounded Bucket Fill**, **Eyedropper**, **X-Axis Mirror Symmetry**, **Auto-Texture / Noise (±6% HSL lightness)**, **HSV Color Picker**, **12 Recent Colors**, and **4 Kid Palettes** (*Skin Tones*, *Knights & Metals*, *Vibrant Hoodies*, *Nature / Camo*).
 - **18 Universal Offline Starter Templates (`Eroi` + `Creaturi / Mobs`) & Smart `.PNG` Import**
   - **12 Heroes & Wacky Outfits:** *Classic Explorer*, *Slim Adventurer*, *Royal Knight*, *Space Astronaut*, *Cyber Robot*, *Cozy Shark Onesie*, *Crazy Banana Suit*, *Gooey Slime Scientist*, *Retro Glitch TV-Head*, *Funky Mushroom Wizard*, *Disco Rainbow Jester*, and *Blank Canvas*.
@@ -65,11 +65,8 @@ Because **Skinvil** is free, community-built open-source software distributed wi
 
 ### macOS (`.dmg` — Apple Silicon & Universal)
 1. Open the downloaded `.dmg` and drag **Skinvil.app** into your **Applications** folder.
-2. If macOS displays *"Skinvil is damaged and can't be opened"* or *"Apple could not verify Skinvil"*, open **Terminal** and run:
-   ```bash
-   xattr -cr /Applications/Skinvil.app
-   ```
-   *(Alternatively, go to **System Settings → Privacy & Security** and click **Open Anyway**.)*
+2. Open **Skinvil** once. Because community builds use an ad-hoc code signature (`signingIdentity: "-"`), macOS may say *"Apple could not verify Skinvil"* — go to **System Settings → Privacy & Security** and click **Open Anyway** (or run `xattr -cr /Applications/Skinvil.app` in **Terminal**).
+   *(For maintainers with an Apple Developer Program account, setting `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, and notarization secrets in GitHub Actions automatically code-signs and notarizes release builds.)*
 3. Launch **Skinvil** normally from Launchpad or Applications!
 
 ### Windows (`.msi` / `-setup.exe`)

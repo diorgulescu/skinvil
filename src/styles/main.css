@@ -830,15 +830,107 @@ input[type='text'] {
   right: 10px;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   gap: 6px;
   flex-wrap: wrap;
   pointer-events: none;
-  z-index: 10;
+  z-index: 15;
 }
 
+.hud-bg-dropdown,
 .hud-reset-btn {
   pointer-events: auto;
+}
+
+.hud-bg-btn {
+  gap: 6px;
+  background: rgba(24, 30, 46, 0.92);
+}
+
+.bg-btn-swatch {
+  width: 24px;
+  height: 17px;
+  border-radius: 3px;
+  border: 1.5px solid var(--border-dark);
+  flex-shrink: 0;
+}
+
+.bg-btn-prefix {
+  color: var(--text-muted);
+  font-weight: 800;
+}
+
+.bg-btn-current {
+  color: var(--accent-amber);
+  font-weight: 900;
+}
+
+.bg-btn-caret {
+  color: var(--text-muted);
+  margin-left: 1px;
+}
+
+.bg-picker-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 364px;
+  max-width: min(92vw, 404px);
+  background: var(--bg-panel);
+  border: 3px solid var(--border-dark);
+  border-radius: 10px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65);
+  padding: 8px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(164px, 1fr));
+  gap: 6px;
+  z-index: 60;
+}
+
+.bg-option-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-bright);
+  background: var(--bg-card);
+  border: 2px solid var(--border-dark);
+  border-radius: 8px;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.bg-option-btn.is-none-option {
+  grid-column: 1 / -1;
+}
+
+.bg-option-btn:hover {
+  background: var(--bg-card-hover);
+  border-color: var(--accent-cyan);
+}
+
+.bg-option-btn.active {
+  background: #2c3754;
+  border-color: var(--accent-amber);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.22);
+}
+
+.bg-option-thumb {
+  width: 44px;
+  height: 30px;
+  border-radius: 4px;
+  border: 1.5px solid var(--border-dark);
+  background: #131724;
+  flex-shrink: 0;
+}
+
+.bg-option-label {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.2;
 }
 
 .viewport-hud-bottom {

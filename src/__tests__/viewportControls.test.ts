@@ -99,6 +99,7 @@ vi.mock('three', async () => {
 import { PaintController, type PaintSettings } from '../core/paintTools';
 import { SkinCanvasEngine } from '../core/skinCanvas';
 import { generateStarterSkin } from '../core/starterSkins';
+import { DEFAULT_CUBEMAP_FACE_SIZE } from '../core/voxelBackgrounds';
 import { APP_ICON_URL, ICONS } from '../ui/icons';
 import { SkinvilApp } from '../ui/appShell';
 import { SkinStage3D } from '../viewport/skinStage3D';
@@ -266,13 +267,12 @@ describe('Brand Identity (app-icon.svg) & UI Shell Cleanup', () => {
     expect(dropLogo).not.toBeNull();
     expect(dropLogo!.getAttribute('src')).toBe(APP_ICON_URL);
 
-    // Top viewport HUD keeps ONLY the Reset View button (no manual Paint vs Rotate mode switch)
+    // Top viewport HUD has the Background selector and Reset View (no manual Paint vs Rotate mode switch)
     const hudTop = mount.querySelector('.viewport-hud-top')!;
     expect(hudTop).not.toBeNull();
     expect(hudTop.querySelector('.camera-mode-pill')).toBeNull();
-    const hudButtons = hudTop.querySelectorAll('button');
-    expect(hudButtons.length).toBe(1);
-    expect(hudButtons[0].classList.contains('hud-reset-btn')).toBe(true);
+    expect(hudTop.querySelector('button.hud-bg-btn')).not.toBeNull();
+    expect(hudTop.querySelector('button.hud-reset-btn')).not.toBeNull();
 
     // Compact Play/Pause toggle button next to pose selector with RO/EN tooltips
     const playPauseBtn = mount.querySelector<HTMLButtonElement>(
@@ -410,6 +410,92 @@ describe('Brand Identity (app-icon.svg) & UI Shell Cleanup', () => {
     expect((exportHeaderLabel.parentElement as HTMLButtonElement).title).toBe(
       'For Minecraft Java Edition (Classic PC / Mac / Linux)'
     );
+  });
+
+  it('defaults to no background and lets the user switch Minecraft voxel backgrounds in RO and EN', () => {
+    const mount = document.createElement('div');
+    document.body.appendChild(mount);
+    const app = new SkinvilApp(mount);
+
+    const viewportWrap = mount.querySelector<HTMLElement>('.viewport3d-wrap')!;
+    const bgBtn = mount.querySelector<HTMLButtonElement>('button.hud-bg-btn')!;
+    const bgMenu = mount.querySelector<HTMLElement>('.bg-picker-menu')!;
+    const bgPrefix = mount.querySelector<HTMLElement>('[data-role="bg-prefix"]')!;
+    const bgCurrent = mount.querySelector<HTMLElement>('[data-role="bg-current"]')!;
+
+    const stage = (app as unknown as { stage3D: SkinStage3D }).stage3D;
+    const internalStage = stage as unknown as {
+      scene: THREE.Scene;
+      floorGrid: THREE.GridHelper;
+    };
+
+    // 1. Default state: no background ('none'), studio grid visible, menu closed
+    expect(stage.getBackground()).toBe('none');
+    expect(viewportWrap.dataset.background).toBe('none');
+    expect(internalStage.scene.background).toBeNull();
+    expect(internalStage.floorGrid.visible).toBe(true);
+    expect(bgPrefix.textContent).toBe('Fundal:');
+    expect(bgCurrent.textContent).toBe('Fără Fundal');
+    expect(bgMenu.classList.contains('hidden')).toBe(true);
+
+    // 2. Open menu -> 7 options (none + 6 Minecraft voxel worlds)
+    bgBtn.click();
+    expect(bgMenu.classList.contains('hidden')).toBe(false);
+    expect(bgBtn.getAttribute('aria-expanded')).toBe('true');
+    const optionBtns = bgMenu.querySelectorAll<HTMLButtonElement>('button.bg-option-btn');
+    expect(optionBtns.length).toBe(7);
+
+    // 3. Select 'overworldDay' -> applies high-res CubeTexture skybox, hides studio grid, closes menu
+    const overworldBtn = bgMenu.querySelector<HTMLButtonElement>(
+      'button.bg-option-btn[data-bg-id="overworldDay"]'
+    )!;
+    overworldBtn.click();
+
+    expect(bgMenu.classList.contains('hidden')).toBe(true);
+    expect(stage.getBackground()).toBe('overworldDay');
+    expect(viewportWrap.dataset.background).toBe('overworldDay');
+    expect(bgCurrent.textContent).toBe('Câmpie Însorită');
+    expect(internalStage.floorGrid.visible).toBe(false);
+    const overworldTex = internalStage.scene.background as THREE.CubeTexture;
+    expect(overworldTex).toBeInstanceOf(THREE.CubeTexture);
+    expect(overworldTex.magFilter).toBe(THREE.LinearFilter);
+    expect(DEFAULT_CUBEMAP_FACE_SIZE).toBeGreaterThanOrEqual(1024);
+    expect((overworldTex.images as HTMLCanvasElement[])[0].width).toBe(
+      DEFAULT_CUBEMAP_FACE_SIZE
+    );
+
+    // 4. Switch to 'netherRealm' and back to 'overworldDay' -> reuses cached CubeTexture instance
+    app.setStageBackground('netherRealm');
+    expect(stage.getBackground()).toBe('netherRealm');
+    expect(internalStage.scene.background).not.toBe(overworldTex);
+
+    app.setStageBackground('overworldDay');
+    expect(internalStage.scene.background).toBe(overworldTex);
+
+    // 5. Switch language to EN -> updates selector & option labels
+    const enBtn = mount.querySelectorAll<HTMLButtonElement>('.lang-btn')[1];
+    enBtn.click();
+    expect(bgPrefix.textContent).toBe('Background:');
+    expect(bgCurrent.textContent).toBe('Sunny Overworld');
+
+    // 6. Escape closes open background menu, and selecting 'none' restores transparent studio backdrop + floor grid
+    bgBtn.click();
+    expect(bgMenu.classList.contains('hidden')).toBe(false);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(bgMenu.classList.contains('hidden')).toBe(true);
+
+    bgBtn.click();
+    const noneBtn = bgMenu.querySelector<HTMLButtonElement>(
+      'button.bg-option-btn[data-bg-id="none"]'
+    )!;
+    noneBtn.click();
+    expect(stage.getBackground()).toBe('none');
+    expect(viewportWrap.dataset.background).toBe('none');
+    expect(internalStage.scene.background).toBeNull();
+    expect(internalStage.floorGrid.visible).toBe(true);
+    expect(bgCurrent.textContent).toBe('No Background');
+
+    app.dispose();
   });
 });
 
