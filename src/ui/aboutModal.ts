@@ -68,7 +68,7 @@ export class AboutModal {
 
     const copyrightSub = document.createElement('p');
     copyrightSub.className = 'wardrobe-subtitle';
-    copyrightSub.textContent = 'Skinvil v0.1.0 • Copyright (C) 2026 Skinvil Contributors';
+    copyrightSub.textContent = 'Skinvil v0.8.0 • Copyright (C) 2026 Skinvil Contributors';
 
     titleWrap.append(this.titleEl, copyrightSub);
     identity.append(logo, titleWrap);

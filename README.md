@@ -165,8 +165,8 @@ This repository includes three GitHub Actions workflows under `.github/workflows
 2. **Automated GitHub Releases ([`.github/workflows/release.yml`](./.github/workflows/release.yml))**
    - Triggered when pushing a version tag matching `v*` (or manually via **Run workflow**):
      ```bash
-     git tag v0.1.0
-     git push origin v0.1.0
+     git tag v0.8.0
+     git push origin v0.8.0
      ```
    - Publishes a GitHub Release with native installers attached for **macOS** (Universal & Apple Silicon `.dmg`), **Windows** (`.msi` & `-setup.exe`), and **Linux** (`.AppImage`, `.deb`, `.rpm`).
 3. **GitHub Pages Homepage Deployment ([`.github/workflows/pages.yml`](./.github/workflows/pages.yml))**
