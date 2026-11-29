@@ -1,7 +1,7 @@
 {
   "name": "skinvil",
   "private": true,
-  "version": "0.8.0",
+  "version": "1.0.0",
   "description": "Skinvil — Kid-friendly 100% offline 3D voxel character skin creator & .mcpack studio",
   "license": "GPL-3.0-only",
   "type": "module",

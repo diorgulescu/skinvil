@@ -274,28 +274,33 @@ describe('Brand Identity (app-icon.svg) & UI Shell Cleanup', () => {
     expect(hudTop.querySelector('button.hud-bg-btn')).not.toBeNull();
     expect(hudTop.querySelector('button.hud-reset-btn')).not.toBeNull();
 
-    // Compact Play/Pause toggle button next to pose selector with RO/EN tooltips
+    // Language selector defaults to EN active (with RO available on 1 click)
+    const langBtns = mount.querySelectorAll<HTMLButtonElement>('.lang-btn');
+    expect(langBtns[0].classList.contains('active')).toBe(false);
+    expect(langBtns[1].classList.contains('active')).toBe(true);
+
+    // Compact Play/Pause toggle button next to pose selector with EN/RO tooltips
     const playPauseBtn = mount.querySelector<HTMLButtonElement>(
       '.pose-controls-row button.pose-play-pause-btn'
     )!;
     expect(playPauseBtn).not.toBeNull();
     expect(playPauseBtn.getAttribute('aria-pressed')).toBe('false');
-    expect(playPauseBtn.title).toBe('Îngheață mișcarea');
+    expect(playPauseBtn.title).toBe('Freeze motion');
 
-    // Pause motion -> tooltip flips to "Pornește mișcarea"
+    // Pause motion -> tooltip flips to "Start motion"
     playPauseBtn.click();
     expect(playPauseBtn.getAttribute('aria-pressed')).toBe('true');
     expect(playPauseBtn.classList.contains('paused')).toBe(true);
-    expect(playPauseBtn.title).toBe('Pornește mișcarea');
-
-    // Switch language to EN -> tooltip updates to English
-    const enBtn = mount.querySelectorAll<HTMLButtonElement>('.lang-btn')[1];
-    enBtn.click();
     expect(playPauseBtn.title).toBe('Start motion');
+
+    // Switch language to RO -> tooltip updates to Romanian
+    const roBtn = langBtns[0];
+    roBtn.click();
+    expect(playPauseBtn.title).toBe('Pornește mișcarea');
 
     playPauseBtn.click();
     expect(playPauseBtn.getAttribute('aria-pressed')).toBe('false');
-    expect(playPauseBtn.title).toBe('Freeze motion');
+    expect(playPauseBtn.title).toBe('Îngheață mișcarea');
   });
 
   it('ships a complete verbatim GNU GPLv3 LICENSE and an interactive offline GPLv3 legal notices modal', () => {
@@ -324,18 +329,18 @@ describe('Brand Identity (app-icon.svg) & UI Shell Cleanup', () => {
     expect(aboutBackdrop).not.toBeNull();
     expect(aboutBackdrop.classList.contains('hidden')).toBe(true);
 
-    // Open interactive legal notices modal (GNU GPLv3 Section 0 & 5d)
+    // Open interactive legal notices modal (GNU GPLv3 Section 0 & 5d) — defaults to EN
     licenseBtn.click();
     expect(aboutBackdrop.classList.contains('hidden')).toBe(false);
-    expect(aboutBackdrop.textContent).toContain('Copyright (C) 2026 Skinvil Contributors');
-    expect(aboutBackdrop.textContent).toContain('FĂRĂ NICIO GARANȚIE');
-    expect(licensePre.textContent).toBe(rawLicense);
-
-    // Switch language to EN -> legal summary updates cleanly
-    const enBtn = mount.querySelectorAll<HTMLButtonElement>('.lang-btn')[1];
-    enBtn.click();
+    expect(aboutBackdrop.textContent).toContain('Skinvil v1.0.0 • Copyright (C) 2026 Skinvil Contributors');
     expect(aboutBackdrop.textContent).toContain('WITHOUT ANY WARRANTY');
     expect(aboutBackdrop.textContent).toContain('NOT AN OFFICIAL MINECRAFT PRODUCT');
+    expect(licensePre.textContent).toBe(rawLicense);
+
+    // Switch language to RO -> legal summary updates cleanly
+    const roBtn = mount.querySelectorAll<HTMLButtonElement>('.lang-btn')[0];
+    roBtn.click();
+    expect(aboutBackdrop.textContent).toContain('FĂRĂ NICIO GARANȚIE');
 
     // Escape closes the modal
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
@@ -347,34 +352,34 @@ describe('Brand Identity (app-icon.svg) & UI Shell Cleanup', () => {
     document.body.appendChild(mount);
     new SkinvilApp(mount);
 
-    // 1. Export buttons in header & Wardrobe tray display exact RO labels & Education/Bedrock/Java subtitles/tooltips
+    // 1. Export buttons in header & Wardrobe tray display exact EN labels & Education/Bedrock/Java subtitles/tooltips by default
     const forgeHeaderLabel = mount.querySelector('[data-role="forge-label"]')!;
     const exportHeaderLabel = mount.querySelector('[data-role="export-label"]')!;
-    expect(forgeHeaderLabel.textContent).toBe('Făurește .mcpack');
+    expect(forgeHeaderLabel.textContent).toBe('Forge .mcpack');
     expect((forgeHeaderLabel.parentElement as HTMLButtonElement).title).toBe(
-      'Pentru Minecraft Education & Bedrock (Windows, iPad, Android)'
+      'For Minecraft Education & Bedrock (Windows, iPad, Android)'
     );
-    expect(exportHeaderLabel.textContent).toBe('Salvează .png');
+    expect(exportHeaderLabel.textContent).toBe('Export .png');
     expect((exportHeaderLabel.parentElement as HTMLButtonElement).title).toBe(
-      'Pentru Minecraft Java Edition (Clasic PC / Mac / Linux)'
+      'For Minecraft Java Edition (Classic PC / Mac / Linux)'
     );
 
     const trayExportBtns = mount.querySelectorAll<HTMLButtonElement>('.forge-choice-btn');
     expect(trayExportBtns.length).toBe(2);
-    expect(trayExportBtns[0].textContent).toContain('Salvează .png');
+    expect(trayExportBtns[0].textContent).toContain('Export .png');
     expect(trayExportBtns[0].textContent).toContain(
-      'Pentru Minecraft Java Edition (Clasic PC / Mac / Linux)'
+      'For Minecraft Java Edition (Classic PC / Mac / Linux)'
     );
-    expect(trayExportBtns[1].textContent).toContain('Făurește .mcpack');
+    expect(trayExportBtns[1].textContent).toContain('Forge .mcpack');
     expect(trayExportBtns[1].textContent).toContain(
-      'Pentru Minecraft Education & Bedrock (Windows, iPad, Android)'
+      'For Minecraft Education & Bedrock (Windows, iPad, Android)'
     );
 
-    // 2. Templates dropdown has 2 category tabs (12 Characters + 6 Creaturi / Mobs)
+    // 2. Templates dropdown has 2 category tabs (12 Characters + 6 Creatures / Mobs)
     const tplBtn = mount
       .querySelector('[data-role="tpl-label"]')!
       .closest('button') as HTMLButtonElement;
-    expect(tplBtn.textContent).toContain('Șabloane (18)');
+    expect(tplBtn.textContent).toContain('Templates (18)');
     tplBtn.click();
 
     const menu = mount.querySelector('.dropdown-menu')!;
@@ -382,9 +387,9 @@ describe('Brand Identity (app-icon.svg) & UI Shell Cleanup', () => {
 
     const tabs = menu.querySelectorAll<HTMLButtonElement>('.templates-tab-btn');
     expect(tabs.length).toBe(2);
-    expect(tabs[1].textContent).toContain('Creaturi / Mobs (6)');
+    expect(tabs[1].textContent).toContain('Creatures / Mobs (6)');
 
-    // Clicking "Creaturi / Mobs (6)" keeps menu open and displays the 6 universal mob cards
+    // Clicking "Creatures / Mobs (6)" keeps menu open and displays the 6 universal mob cards
     tabs[1].click();
     expect(menu.classList.contains('hidden')).toBe(false);
     const visibleMobCards = menu.querySelectorAll(
@@ -399,16 +404,16 @@ describe('Brand Identity (app-icon.svg) & UI Shell Cleanup', () => {
     boneCard.click();
     expect(menu.classList.contains('hidden')).toBe(true);
 
-    // Switch to EN -> verify EN export labels & tooltips
-    const enBtn = mount.querySelectorAll<HTMLButtonElement>('.lang-btn')[1];
-    enBtn.click();
-    expect(forgeHeaderLabel.textContent).toBe('Forge .mcpack');
+    // Switch to RO -> verify RO export labels & tooltips
+    const roBtn = mount.querySelectorAll<HTMLButtonElement>('.lang-btn')[0];
+    roBtn.click();
+    expect(forgeHeaderLabel.textContent).toBe('Făurește .mcpack');
     expect((forgeHeaderLabel.parentElement as HTMLButtonElement).title).toBe(
-      'For Minecraft Education & Bedrock (Windows, iPad, Android)'
+      'Pentru Minecraft Education & Bedrock (Windows, iPad, Android)'
     );
-    expect(exportHeaderLabel.textContent).toBe('Export .png');
+    expect(exportHeaderLabel.textContent).toBe('Salvează .png');
     expect((exportHeaderLabel.parentElement as HTMLButtonElement).title).toBe(
-      'For Minecraft Java Edition (Classic PC / Mac / Linux)'
+      'Pentru Minecraft Java Edition (Clasic PC / Mac / Linux)'
     );
   });
 
@@ -429,13 +434,13 @@ describe('Brand Identity (app-icon.svg) & UI Shell Cleanup', () => {
       floorGrid: THREE.GridHelper;
     };
 
-    // 1. Default state: no background ('none'), studio grid visible, menu closed
+    // 1. Default state (EN): no background ('none'), studio grid visible, menu closed
     expect(stage.getBackground()).toBe('none');
     expect(viewportWrap.dataset.background).toBe('none');
     expect(internalStage.scene.background).toBeNull();
     expect(internalStage.floorGrid.visible).toBe(true);
-    expect(bgPrefix.textContent).toBe('Fundal:');
-    expect(bgCurrent.textContent).toBe('Fără Fundal');
+    expect(bgPrefix.textContent).toBe('Background:');
+    expect(bgCurrent.textContent).toBe('No Background');
     expect(bgMenu.classList.contains('hidden')).toBe(true);
 
     // 2. Open menu -> 7 options (none + 6 Minecraft voxel worlds)
@@ -454,7 +459,7 @@ describe('Brand Identity (app-icon.svg) & UI Shell Cleanup', () => {
     expect(bgMenu.classList.contains('hidden')).toBe(true);
     expect(stage.getBackground()).toBe('overworldDay');
     expect(viewportWrap.dataset.background).toBe('overworldDay');
-    expect(bgCurrent.textContent).toBe('Câmpie Însorită');
+    expect(bgCurrent.textContent).toBe('Sunny Overworld');
     expect(internalStage.floorGrid.visible).toBe(false);
     const overworldTex = internalStage.scene.background as THREE.CubeTexture;
     expect(overworldTex).toBeInstanceOf(THREE.CubeTexture);
@@ -472,11 +477,11 @@ describe('Brand Identity (app-icon.svg) & UI Shell Cleanup', () => {
     app.setStageBackground('overworldDay');
     expect(internalStage.scene.background).toBe(overworldTex);
 
-    // 5. Switch language to EN -> updates selector & option labels
-    const enBtn = mount.querySelectorAll<HTMLButtonElement>('.lang-btn')[1];
-    enBtn.click();
-    expect(bgPrefix.textContent).toBe('Background:');
-    expect(bgCurrent.textContent).toBe('Sunny Overworld');
+    // 5. Switch language to RO -> updates selector & option labels
+    const roBtn = mount.querySelectorAll<HTMLButtonElement>('.lang-btn')[0];
+    roBtn.click();
+    expect(bgPrefix.textContent).toBe('Fundal:');
+    expect(bgCurrent.textContent).toBe('Câmpie Însorită');
 
     // 6. Escape closes open background menu, and selecting 'none' restores transparent studio backdrop + floor grid
     bgBtn.click();
@@ -493,7 +498,67 @@ describe('Brand Identity (app-icon.svg) & UI Shell Cleanup', () => {
     expect(viewportWrap.dataset.background).toBe('none');
     expect(internalStage.scene.background).toBeNull();
     expect(internalStage.floorGrid.visible).toBe(true);
-    expect(bgCurrent.textContent).toBe('No Background');
+    expect(bgCurrent.textContent).toBe('Fără Fundal');
+
+    app.dispose();
+  });
+
+  it('opens the Avatar Studio modal, inherits active world background, switches styles/shapes/sizes in RO & EN, and closes on Escape', () => {
+    const mount = document.createElement('div');
+    document.body.appendChild(mount);
+    const app = new SkinvilApp(mount);
+
+    const avatarBtn = mount
+      .querySelector('[data-role="avatar-label"]')!
+      .closest('button') as HTMLButtonElement;
+    const avatarBackdrop = mount.querySelector<HTMLElement>('.avatar-backdrop')!;
+
+    expect(avatarBtn).not.toBeNull();
+    expect(avatarBtn.textContent).toContain('Avatar');
+    expect(avatarBackdrop.classList.contains('hidden')).toBe(true);
+
+    // Set 3D stage background to 'sunsetPlains', then open Avatar Studio -> inherits 'sunsetPlains' (EN default)
+    app.setStageBackground('sunsetPlains');
+    avatarBtn.click();
+    expect(avatarBackdrop.classList.contains('hidden')).toBe(false);
+    expect(avatarBackdrop.textContent).toContain('Avatar & Profile Picture Studio');
+
+    const activeBgSwatch = avatarBackdrop.querySelector<HTMLButtonElement>(
+      '.avatar-bg-swatch-btn.active'
+    )!;
+    expect(activeBgSwatch.dataset.avatarBg).toBe('sunsetPlains');
+
+    // Switch style to Mini-Totem, shape to Circle, and size to 1024x1024
+    const totemBtn = avatarBackdrop.querySelector<HTMLButtonElement>(
+      'button[data-avatar-style="totem2d"]'
+    )!;
+    const circleBtn = avatarBackdrop.querySelector<HTMLButtonElement>(
+      'button[data-avatar-shape="circle"]'
+    )!;
+    const size1024Btn = avatarBackdrop.querySelector<HTMLButtonElement>(
+      'button[data-avatar-size="1024"]'
+    )!;
+    totemBtn.click();
+    circleBtn.click();
+    size1024Btn.click();
+
+    expect(totemBtn.classList.contains('active')).toBe(true);
+    expect(circleBtn.classList.contains('active')).toBe(true);
+    expect(size1024Btn.classList.contains('active')).toBe(true);
+    expect(circleBtn.textContent).toBe('Circle (PFP)');
+    expect(avatarBackdrop.querySelector('.avatar-res-badge')!.textContent).toBe(
+      '1024 × 1024 PNG'
+    );
+
+    // Switch language to RO -> modal labels update immediately
+    const roBtn = mount.querySelectorAll<HTMLButtonElement>('.lang-btn')[0];
+    roBtn.click();
+    expect(avatarBackdrop.textContent).toContain('Studio Foto Avatar');
+    expect(circleBtn.textContent).toBe('Cerc (Profil)');
+
+    // Escape closes Avatar Studio
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(avatarBackdrop.classList.contains('hidden')).toBe(true);
 
     app.dispose();
   });

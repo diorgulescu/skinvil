@@ -144,6 +144,15 @@ export const ICONS = {
     <path d="M4 16V20H20V16"/>
   </svg>`,
 
+  avatarCamera: `<svg viewBox="0 0 24 24" width="18" height="18" shape-rendering="crispEdges" aria-hidden="true">
+    <rect x="8" y="4" width="8" height="3" fill="#FDE68A"/>
+    <rect x="3" y="7" width="18" height="13" fill="#E2E8F0"/>
+    <rect x="5" y="9" width="14" height="9" fill="#1E293B"/>
+    <rect x="9" y="10" width="6" height="7" fill="#38BDF8"/>
+    <rect x="10" y="11" width="2" height="2" fill="#FFFFFF"/>
+    <rect x="16" y="9" width="2" height="2" fill="#FBBF24"/>
+  </svg>`,
+
   duplicate: `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true">
     <rect x="8" y="8" width="12" height="12"/>
     <path d="M16 8V4H4V16H8"/>

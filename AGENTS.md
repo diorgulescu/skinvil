@@ -3,7 +3,7 @@
 ## Project
 Skinvil is a 100% offline, kid-friendly 3D voxel Minecraft skin creator and `.mcpack`
 packager. Stack: **Tauri v2 (Rust backend) + Vite + TypeScript + Three.js (frontend)**.
-Bilingual UI (Romanian default / English). No network requests, no external CDNs.
+Bilingual UI (English default / Romanian). No network requests, no external CDNs.
 
 ## Prerequisites
 - Node.js 20+ and `npm`

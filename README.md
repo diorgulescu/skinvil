@@ -8,7 +8,7 @@
 
 **Skinvil** (`skinvil`) is a kid-friendly, cross-platform, **100% offline** 3D voxel character skin creator and `.mcpack` studio for **macOS**, **Windows**, and **Linux**, built with **Tauri v2** (Rust), **Vite + TypeScript**, and **Three.js**.
 
-Designed for ages 6–12 with an instant **Romanian (`RO`) / English (`EN`)** bilingual interface, **Skinvil** makes zero network requests, loads zero external CDN assets, and collects zero telemetry.
+Designed for ages 6–12 with an instant **English (`EN`) / Romanian (`RO`)** bilingual interface, **Skinvil** makes zero network requests, loads zero external CDN assets, and collects zero telemetry.
 
 - **Official Project Homepage:** [https://diorgulescu.github.io/skinvil/](https://diorgulescu.github.io/skinvil/)
 - **Latest Desktop Downloads:** [GitHub Releases](https://github.com/diorgulescu/skinvil/releases)
@@ -17,8 +17,8 @@ Designed for ages 6–12 with an instant **Romanian (`RO`) / English (`EN`)** bi
 
 ## Features
 
-- **Kid-Friendly Bilingual UI (`RO` / `EN`)**
-  - Defaults to Romanian (`RO`) with a 1-click `RO | EN` toggle in the header, chunky high-contrast voxel buttons, clear tooltips, and a built-in offline **`GPLv3`** About & License viewer.
+- **Kid-Friendly Bilingual UI (`EN` / `RO`)**
+  - Defaults to English (`EN`) with a 1-click `RO | EN` toggle in the header, chunky high-contrast voxel buttons, clear tooltips, and a built-in offline **`GPLv3`** About & License viewer.
 - **3D & Synced 2D Voxel Skin Studio**
   - Single-source-of-truth `64×64` RGBA canvas bound to a `THREE.CanvasTexture` (`NearestFilter`, `SRGBColorSpace`) with custom per-face UV clamping shaders (preventing MSAA texel bleed on transparent Outer layers) and a **50-step Undo/Redo** stack (`Cmd/Ctrl+Z`, `Cmd/Ctrl+Shift+Z`, `Cmd/Ctrl+Y`).
   - **Active Paint Layer (`[L]`) & Interactive 2D Mini-Mannequin**: Dedicated **Base Body** vs **3D Outer** layer switch (auto-enabling Outer visibility when selected) paired with a clickable 2D mannequin that toggles all 6 Base parts and 6 Outer parts independently.
@@ -32,6 +32,8 @@ Designed for ages 6–12 with an instant **Romanian (`RO`) / English (`EN`)** bi
 - **Local Wardrobe ("Vestiar") & Bedrock `.mcpack` / Java `.png` Exporter**
   - Saves characters locally in `<OS App Data>/skinvil/wardrobe/` (`.png` texture, `.preview.png` 2D body portrait, and JSON UUID metadata).
   - Edit, duplicate, rename, or delete saved skins, check multiple characters, and click **Forge `.mcpack`** to generate a ready-to-install Minecraft Bedrock skin pack (`manifest.json`, `skins.json`, `texts/languages.json`, `texts/en_US.lang`, and `<skin_slug>.png` written directly at the archive root) or **Export PNGs** for Minecraft Java Edition.
+- **Built-In Avatar & Profile Picture Studio**
+  - Generate square, rounded-badge, or circular profile pictures (`256×256`, `512×512`, or `1024×1024` `.png`) directly from your active character in four styles (**3D Hero Bust**, **3D Head**, **2D Pixel Face**, and **Mini-Totem**) over vibrant sunburst badges, 3D Minecraft voxel worlds, or transparent PNG backgrounds.
 
 ---
 
@@ -104,10 +106,10 @@ skinvil/
 ├── site/                        # Static EN/RO project homepage & screenshots deployed to GitHub Pages
 ├── index.html                   # Offline entry HTML
 ├── src/
-│   ├── core/                    # 64×64 RGBA engine, Minecraft UV spec, paint tools, palettes, templates, IPC bridge
-│   ├── viewport/skinStage3D.ts  # Three.js voxel rig, anatomical joint animations, per-face UV clamp shader, raycast controls
-│   ├── ui/                      # App shell, synced 2D UV editor, HSV color dock, mini-mannequin, Wardrobe & GPLv3 modals
-│   ├── i18n/translations.ts     # Bilingual RO / EN strings & reactive locale store
+│   ├── core/                    # 64×64 RGBA engine, UV spec, paint tools, palettes, templates, voxel skyboxes, avatar renderer, IPC bridge
+│   ├── viewport/skinStage3D.ts  # Three.js voxel rig, anatomical joint animations, 3D skybox cubemaps, per-face UV clamp shader, raycast controls
+│   ├── ui/                      # App shell, synced 2D UV editor, HSV color dock, mini-mannequin, Wardrobe, Avatar Studio & GPLv3 modals
+│   ├── i18n/translations.ts     # Bilingual EN / RO strings & reactive locale store (English default)
 │   ├── styles/main.css          # Dark voxel studio theme
 │   └── __tests__/               # Vitest unit & JSDOM interaction suites
 └── src-tauri/
@@ -165,8 +167,8 @@ This repository includes three GitHub Actions workflows under `.github/workflows
 2. **Automated GitHub Releases ([`.github/workflows/release.yml`](./.github/workflows/release.yml))**
    - Triggered when pushing a version tag matching `v*` (or manually via **Run workflow**):
      ```bash
-     git tag v0.8.0
-     git push origin v0.8.0
+     git tag v1.0.0
+     git push origin v1.0.0
      ```
    - Publishes a GitHub Release with native installers attached for **macOS** (Universal & Apple Silicon `.dmg`), **Windows** (`.msi` & `-setup.exe`), and **Linux** (`.AppImage`, `.deb`, `.rpm`).
 3. **GitHub Pages Homepage Deployment ([`.github/workflows/pages.yml`](./.github/workflows/pages.yml))**

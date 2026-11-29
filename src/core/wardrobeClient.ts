@@ -714,4 +714,36 @@ export class WardrobeBackendClient {
     }
     return names;
   }
+
+  public async saveAvatarPngWithDialog(
+    characterName: string,
+    size: number,
+    pngBytes: Uint8Array
+  ): Promise<string | null> {
+    const slug = sanitizeAsciiSlug(characterName, 'skinvil_hero');
+    const defaultFilename = `${slug}_avatar_${size}.png`;
+
+    if (isTauriDesktop()) {
+      const destFile = await saveDialog({
+        defaultPath: defaultFilename,
+        filters: [{ name: 'PNG Avatar Image (.png)', extensions: ['png'] }],
+      });
+      if (!destFile) return null;
+      return await invoke<string>('save_avatar_png_to_path', {
+        destinationPath: destFile,
+        bytes: Array.from(pngBytes),
+      });
+    }
+
+    const blob = new Blob([pngBytes.buffer as ArrayBuffer], { type: 'image/png' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = defaultFilename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    return defaultFilename;
+  }
 }

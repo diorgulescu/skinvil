@@ -23,6 +23,10 @@ if (typeof globalThis.ImageData === 'undefined') {
 
 import * as THREE from 'three';
 import {
+  AVATAR_STYLES,
+  generateAvatarRgba,
+} from '../core/avatarGenerator';
+import {
   cubeFaceTexelToWorldRay,
   generateBackgroundThumbRgba,
   generateCubemapFacesRgba,
@@ -389,20 +393,20 @@ describe('Mirror Symmetry, Noise, Bucket Fill & 50-Step Undo/Redo', () => {
     expect(engine.getPixel(8, 8)).toEqual(latestPx);
   });
 
-  it('defaults to Romanian (RO) and toggles instantly to English (EN)', () => {
+  it('defaults to English (EN) and toggles instantly to Romanian (RO)', () => {
     // Mock document.documentElement for headless Node environment
     if (typeof globalThis.document === 'undefined') {
       (globalThis as unknown as { document: { documentElement: { lang: string } } }).document = {
-        documentElement: { lang: 'ro' },
+        documentElement: { lang: 'en' },
       };
     }
     const store = new I18nStore();
-    expect(store.currentLocale).toBe('ro');
-    expect(store.t.toolPencil).toBe('Creion');
-
-    store.toggleLocale();
     expect(store.currentLocale).toBe('en');
     expect(store.t.toolPencil).toBe('Pencil');
+
+    store.toggleLocale();
+    expect(store.currentLocale).toBe('ro');
+    expect(store.t.toolPencil).toBe('Creion');
   });
 
   it('generates all 18 universal starter skins (12 Characters + 6 Mobs) with strict Base alpha=255 and zero out-of-bounds pixels', () => {
@@ -581,5 +585,51 @@ describe('Mirror Symmetry, Noise, Bucket Fill & 50-Step Undo/Redo', () => {
       }
     }
     expect(seenSignatures.size).toBe(6);
+  });
+
+  it('renders 3D and 2D character avatars across styles, backgrounds, and frame shapes', () => {
+    const knightSkin = generateStarterSkin('knight', 'classic');
+    const slimSkin = generateStarterSkin('boneRattler', 'slim');
+    const size = 96;
+
+    for (const style of AVATAR_STYLES) {
+      const transparentOut = generateAvatarRgba({
+        skinData: knightSkin.data,
+        model: 'classic',
+        style,
+        background: 'transparent',
+        shape: 'square',
+        size,
+      });
+      expect(transparentOut.length).toBe(size * size * 4);
+      // Top-left corner is transparent when background === 'transparent'
+      expect(transparentOut[3]).toBe(0);
+      // Center of the portrait contains opaque character pixels
+      const centerIdx = (Math.floor(size * 0.5) * size + Math.floor(size * 0.5)) * 4;
+      expect(transparentOut[centerIdx + 3]).toBe(255);
+    }
+
+    // Circle PFP on 'burstCyan' masks outer corners to alpha=0 while keeping center opaque
+    const circlePfp = generateAvatarRgba({
+      skinData: slimSkin.data,
+      model: 'slim',
+      style: 'bust3d',
+      background: 'burstCyan',
+      shape: 'circle',
+      size,
+    });
+    expect(circlePfp[3]).toBe(0);
+    expect(circlePfp[(48 * size + 48) * 4 + 3]).toBe(255);
+
+    // Square badge on Minecraft world background ('overworldDay') fills corners opaquely
+    const worldSquare = generateAvatarRgba({
+      skinData: knightSkin.data,
+      model: 'classic',
+      style: 'head3d',
+      background: 'overworldDay',
+      shape: 'square',
+      size: 64,
+    });
+    expect(worldSquare[3]).toBe(255);
   });
 });

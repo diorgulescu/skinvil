@@ -33,6 +33,7 @@ import {
   type PoseId,
 } from '../viewport/skinStage3D';
 import { AboutModal } from './aboutModal';
+import { AvatarModal } from './avatarModal';
 import { ColorWorkshopPanel } from './colorPanel';
 import { DragDropZone } from './dragDrop';
 import { SyncedEditor2D } from './editor2D';
@@ -66,6 +67,7 @@ export class SkinvilApp {
   private mannequin!: MannequinWidget;
   private colorPanel!: ColorWorkshopPanel;
   private wardrobeModal!: WardrobeModal;
+  private avatarModal!: AvatarModal;
   private dragDrop!: DragDropZone;
   private aboutModal!: AboutModal;
   private lastHover: HoverInfo | null = null;
@@ -93,6 +95,7 @@ export class SkinvilApp {
   private wardrobeCountBadge!: HTMLElement;
   private forgeQuickBtn!: HTMLButtonElement;
   private exportBtn!: HTMLButtonElement;
+  private avatarBtn!: HTMLButtonElement;
 
   private undoBtn!: HTMLButtonElement;
   private undoLabelEl!: HTMLElement;
@@ -292,18 +295,33 @@ export class SkinvilApp {
     this.exportBtn.innerHTML = `<span class="btn-icon">${ICONS.download}</span><span data-role="export-label"></span>`;
     this.exportBtn.addEventListener('click', () => void this.handleQuickExportPng());
 
+    this.avatarBtn = document.createElement('button');
+    this.avatarBtn.type = 'button';
+    this.avatarBtn.className = 'block-btn header-btn accent-violet-avatar';
+    this.avatarBtn.innerHTML = `<span class="btn-icon">${ICONS.avatarCamera}</span><span data-role="avatar-label"></span>`;
+    this.avatarBtn.addEventListener('click', () => {
+      const snap = this.engine.captureSnapshot();
+      this.avatarModal.open({
+        skinData: snap.data,
+        skinWidth: snap.width,
+        model: this.settings.model,
+        characterName: this.skinNameInput.value.trim() || 'Skinvil Hero',
+        stageBackground: this.activeBackgroundId,
+      });
+    });
+
     this.langSwitchWrap = document.createElement('div');
     this.langSwitchWrap.className = 'segmented-pill lang-pill';
 
     this.langRoBtn = document.createElement('button');
     this.langRoBtn.type = 'button';
-    this.langRoBtn.className = 'seg-btn lang-btn active';
+    this.langRoBtn.className = 'seg-btn lang-btn';
     this.langRoBtn.innerHTML = `<span class="flag-ro" aria-hidden="true"></span><span>RO</span>`;
     this.langRoBtn.addEventListener('click', () => this.i18n.setLocale('ro'));
 
     this.langEnBtn = document.createElement('button');
     this.langEnBtn.type = 'button';
-    this.langEnBtn.className = 'seg-btn lang-btn';
+    this.langEnBtn.className = 'seg-btn lang-btn active';
     this.langEnBtn.innerHTML = `<span class="flag-en" aria-hidden="true"></span><span>EN</span>`;
     this.langEnBtn.addEventListener('click', () => this.i18n.setLocale('en'));
 
@@ -320,6 +338,7 @@ export class SkinvilApp {
       this.openWardrobeBtn,
       this.forgeQuickBtn,
       this.exportBtn,
+      this.avatarBtn,
       makeDivider(),
       this.langSwitchWrap,
       this.aboutLicenseBtn
@@ -884,10 +903,20 @@ export class SkinvilApp {
       onToast: (msg) => this.showToast(msg),
     });
 
+    this.avatarModal = new AvatarModal(this.backend, this.i18n, (msg) =>
+      this.showToast(msg)
+    );
+
     this.aboutModal = new AboutModal(this.i18n);
 
     workspace.append(leftDock, centerArea, this.colorPanel.root);
-    shell.append(header, workspace, this.wardrobeModal.root, this.aboutModal.root);
+    shell.append(
+      header,
+      workspace,
+      this.wardrobeModal.root,
+      this.avatarModal.root,
+      this.aboutModal.root
+    );
     mountEl.appendChild(shell);
   }
 
@@ -1272,6 +1301,10 @@ export class SkinvilApp {
       t.exportPngBtn;
     this.exportBtn.title = t.exportPngTooltip;
 
+    this.avatarBtn.querySelector('[data-role="avatar-label"]')!.textContent =
+      t.avatarHeaderBtn;
+    this.avatarBtn.title = t.avatarHeaderTooltip;
+
     this.undoLabelEl.textContent = t.undoBtn;
     this.undoBtn.title = t.undoTooltip;
     this.redoLabelEl.textContent = t.redoBtn;
@@ -1351,6 +1384,11 @@ export class SkinvilApp {
 
       if (e.key === 'Escape' && this.wardrobeModal.isOpen) {
         this.wardrobeModal.close();
+        return;
+      }
+
+      if (e.key === 'Escape' && this.avatarModal.isOpen) {
+        this.avatarModal.close();
         return;
       }
 

@@ -1275,6 +1275,16 @@ input[type='text'] {
   background: #f59e0b;
 }
 
+.block-btn.accent-violet-avatar {
+  background: #7c3aed;
+  color: #f5f3ff;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.32), 0 3px 0 var(--border-dark);
+}
+
+.block-btn.accent-violet-avatar:hover {
+  background: #8b5cf6;
+}
+
 @media (max-width: 1360px) {
   .left-dock {
     width: 232px;
@@ -1803,4 +1813,194 @@ input[type='text'] {
   white-space: pre-wrap;
   overflow-y: auto;
   user-select: text;
+}
+
+/* ================= AVATAR & PROFILE PICTURE STUDIO MODAL ================= */
+.avatar-backdrop {
+  z-index: 100;
+}
+
+.avatar-dialog {
+  width: min(880px, 95vw);
+  height: auto;
+  max-height: 92vh;
+}
+
+.avatar-studio-body {
+  display: grid;
+  grid-template-columns: 310px 1fr;
+  gap: 18px;
+  padding: 18px;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.avatar-preview-column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: #151a28;
+  border: 2.5px solid var(--border-dark);
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.avatar-checker-stage {
+  width: 256px;
+  height: 256px;
+  border-radius: 12px;
+  border: 3px solid var(--border-dark);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.48);
+  background-color: #182032;
+  background-image:
+    linear-gradient(45deg, #222c44 25%, transparent 25%),
+    linear-gradient(-45deg, #222c44 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #222c44 75%),
+    linear-gradient(-45deg, transparent 75%, #222c44 75%);
+  background-size: 24px 24px;
+  background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.avatar-preview-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.avatar-preview-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.avatar-char-badge {
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--text-bright);
+}
+
+.avatar-res-badge {
+  font-size: 11px;
+  font-family: var(--font-mono);
+  font-weight: 800;
+  color: var(--accent-amber);
+  background: rgba(0, 0, 0, 0.38);
+  padding: 2px 7px;
+  border-radius: 5px;
+  border: 1.5px solid var(--border-dark);
+}
+
+.avatar-controls-column {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  min-width: 0;
+}
+
+.avatar-control-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.avatar-style-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 7px;
+}
+
+.avatar-style-btn {
+  padding: 9px 10px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--text-bright);
+  background: var(--bg-card);
+  border: 2.5px solid var(--border-dark);
+  border-radius: 9px;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.14), 0 3px 0 var(--border-dark);
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.avatar-style-btn:hover {
+  background: var(--bg-card-hover);
+}
+
+.avatar-style-btn.active {
+  background: #6d28d9;
+  border-color: #c4b5fd;
+  color: #ffffff;
+}
+
+.avatar-bg-swatches-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 7px;
+}
+
+.avatar-bg-swatch-btn {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  border-radius: 8px;
+  border: 2.5px solid var(--border-dark);
+  background: #182032;
+  box-shadow: 0 2px 0 var(--border-dark);
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.08s ease, border-color 0.12s ease;
+}
+
+.avatar-bg-swatch-btn:hover {
+  transform: scale(1.06);
+  border-color: var(--accent-cyan);
+  z-index: 2;
+}
+
+.avatar-bg-swatch-btn.active {
+  border-color: var(--accent-amber);
+  box-shadow: 0 0 0 2px var(--accent-amber), 0 2px 0 var(--border-dark);
+}
+
+.avatar-bg-swatch-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.avatar-bg-swatch-btn.is-transparent-swatch {
+  background-color: #182032;
+  background-image:
+    linear-gradient(45deg, #334155 25%, transparent 25%),
+    linear-gradient(-45deg, #334155 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #334155 75%),
+    linear-gradient(-45deg, transparent 75%, #334155 75%);
+  background-size: 12px 12px;
+  background-position: 0 0, 0 6px, 6px -6px, -6px 0;
+}
+
+.avatar-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 12px 18px;
+  background: linear-gradient(180deg, #232b42 0%, #171c2b 100%);
+  border-top: 3px solid var(--border-dark);
+  flex-wrap: wrap;
+}
+
+@media (max-width: 760px) {
+  .avatar-studio-body {
+    grid-template-columns: 1fr;
+  }
 }

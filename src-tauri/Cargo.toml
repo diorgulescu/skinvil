@@ -1,6 +1,6 @@
 [package]
 name = "skinvil"
-version = "0.8.0"
+version = "1.0.0"
 description = "Skinvil — Kid-friendly 100% offline 3D voxel character skin creator and .mcpack packager"
 authors = ["Skinvil Contributors"]
 license = "GPL-3.0-only"

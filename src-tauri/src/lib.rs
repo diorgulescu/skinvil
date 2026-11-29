@@ -166,6 +166,38 @@ fn save_skin_png_to_path(destination_path: String, bytes: Vec<u8>) -> Result<Str
     Ok(final_path.to_string_lossy().into_owned())
 }
 
+/// Validates and saves a rendered square avatar `.png` (`64..=2048` px) to a user-selected path.
+#[tauri::command]
+fn save_avatar_png_to_path(destination_path: String, bytes: Vec<u8>) -> Result<String, String> {
+    let decoded = image::load_from_memory_with_format(&bytes, image::ImageFormat::Png)
+        .map_err(|e| format!("Invalid avatar PNG image: {}", e))?;
+    let rgba = decoded.to_rgba8();
+    let (w, h) = rgba.dimensions();
+    if !(64..=2048).contains(&w) || !(64..=2048).contains(&h) {
+        return Err(format!(
+            "Unsupported avatar dimensions: {}x{} (expected between 64x64 and 2048x2048).",
+            w, h
+        ));
+    }
+    let out_bytes = encode_rgba_png(&rgba)?;
+    let mut final_path = PathBuf::from(destination_path);
+    if final_path
+        .extension()
+        .and_then(|s| s.to_str())
+        .map(|s| !s.eq_ignore_ascii_case("png"))
+        .unwrap_or(true)
+    {
+        final_path.set_extension("png");
+    }
+    if let Some(parent) = final_path.parent() {
+        if !parent.as_os_str().is_empty() {
+            fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        }
+    }
+    fs::write(&final_path, out_bytes).map_err(|e| format!("Failed to write avatar PNG: {}", e))?;
+    Ok(final_path.to_string_lossy().into_owned())
+}
+
 /// Saves a 64x64 PNG byte array directly into the user's Downloads folder (quick fallback).
 #[tauri::command]
 fn save_skin_png(
@@ -219,8 +251,33 @@ pub fn run() {
             forge_mcpack,
             export_skin_pngs,
             save_skin_png_to_path,
+            save_avatar_png_to_path,
             save_skin_png
         ])
         .run(tauri::generate_context!())
         .expect("error while running Skinvil application");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn saves_valid_high_res_avatar_png_and_rejects_corrupt_bytes() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let img = image::RgbaImage::from_pixel(256, 256, image::Rgba([56, 189, 248, 255]));
+        let png_bytes = encode_rgba_png(&img).expect("encode avatar png");
+
+        let dest = dir.path().join("hero_avatar");
+        let saved =
+            save_avatar_png_to_path(dest.to_string_lossy().into_owned(), png_bytes).expect("save");
+        assert!(saved.ends_with("hero_avatar.png"));
+        assert!(Path::new(&saved).exists());
+
+        let err = save_avatar_png_to_path(
+            dir.path().join("bad.png").to_string_lossy().into_owned(),
+            vec![1, 2, 3, 4],
+        );
+        assert!(err.is_err());
+    }
 }

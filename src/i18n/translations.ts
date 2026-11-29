@@ -1,4 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
+import type {
+  AvatarBackgroundId,
+  AvatarShapeId,
+  AvatarStyleId,
+} from '../core/avatarGenerator';
 import type { PaletteCategoryId } from '../core/palettes';
 import type { StarterTemplateId } from '../core/starterSkins';
 import type { FaceName, PartId } from '../core/uvMap';
@@ -164,6 +169,25 @@ export interface TranslationStrings {
   parts: Record<PartId, string>;
   faces: Record<FaceName, string>;
   layers: { base: string; outer: string };
+
+  // Avatar / Profile Picture Maker Modal
+  avatarHeaderBtn: string;
+  avatarHeaderTooltip: string;
+  avatarModalTitle: string;
+  avatarModalSubtitle: string;
+  avatarStyleLabel: string;
+  avatarStyles: Record<AvatarStyleId, string>;
+  avatarShapeLabel: string;
+  avatarShapes: Record<AvatarShapeId, string>;
+  avatarBgLabel: string;
+  avatarBackgrounds: Record<AvatarBackgroundId, string>;
+  avatarSizeLabel: string;
+  avatarCopyBtn: string;
+  avatarCopyTooltip: string;
+  avatarCopiedToast: string;
+  avatarDownloadBtn: string;
+  avatarDownloadTooltip: string;
+  avatarSavedToast: string;
 
   // About & GNU GPLv3 Legal Notices (Section 0 & 5d)
   aboutLicenseBtn: string;
@@ -389,6 +413,48 @@ export const TRANSLATIONS: Record<Locale, TranslationStrings> = {
       base: 'Bază',
       outer: 'Exterior',
     },
+
+    avatarHeaderBtn: 'Avatar',
+    avatarHeaderTooltip:
+      'Creează o poză de profil (avatar .png) cu personajul tău curent',
+    avatarModalTitle: 'Studio Foto Avatar & Poză de Profil',
+    avatarModalSubtitle:
+      'Alege poza, forma și fundalul preferat pentru o imagine de profil gata de salvat!',
+    avatarStyleLabel: 'Stil Portret',
+    avatarStyles: {
+      bust3d: 'Portret 3D',
+      head3d: 'Cap 3D',
+      face2d: 'Față Pixel 2D',
+      totem2d: 'Mini-Totem',
+    },
+    avatarShapeLabel: 'Formă Ramă',
+    avatarShapes: {
+      square: 'Pătrat',
+      rounded: 'Insignă',
+      circle: 'Cerc (Profil)',
+    },
+    avatarBgLabel: 'Fundal Avatar',
+    avatarBackgrounds: {
+      transparent: 'Transparent (PNG)',
+      burstCyan: 'Raze Diamant',
+      burstGold: 'Raze Aurii',
+      burstEmerald: 'Smarald Voxel',
+      burstPurple: 'Portal Violet',
+      burstCoral: 'Foc & Lavă',
+      overworldDay: 'Câmpie Însorită',
+      sunsetPlains: 'Apus Auriu',
+      starryNight: 'Noapte Înstelată',
+      snowyTaiga: 'Vârfuri Înzăpezite',
+      netherRealm: 'Tărâmul Nether',
+      endVoid: 'Vidul End',
+    },
+    avatarSizeLabel: 'Dimensiune Fișier',
+    avatarCopyBtn: 'Copiază Poza',
+    avatarCopyTooltip: 'Copiază avatarul direct în clipboard ca să îl lipești rapid',
+    avatarCopiedToast: 'Avatar copiat în clipboard!',
+    avatarDownloadBtn: 'Salvează Avatar .png',
+    avatarDownloadTooltip: 'Salvează imaginea de profil .png pe calculator',
+    avatarSavedToast: 'Avatar salvat:',
 
     aboutLicenseBtn: 'GPLv3',
     aboutLicenseTooltip: 'Despre Skinvil, drepturi de autor și licența liberă GNU GPLv3',
@@ -617,6 +683,48 @@ export const TRANSLATIONS: Record<Locale, TranslationStrings> = {
       outer: 'Outer',
     },
 
+    avatarHeaderBtn: 'Avatar',
+    avatarHeaderTooltip:
+      'Generate a custom profile picture (avatar .png) from your current character',
+    avatarModalTitle: 'Avatar & Profile Picture Studio',
+    avatarModalSubtitle:
+      'Pick a pose, frame shape, and backdrop to create a ready-to-share profile image!',
+    avatarStyleLabel: 'Portrait Style',
+    avatarStyles: {
+      bust3d: '3D Hero Bust',
+      head3d: '3D Head',
+      face2d: '2D Pixel Face',
+      totem2d: 'Mini-Totem',
+    },
+    avatarShapeLabel: 'Frame Shape',
+    avatarShapes: {
+      square: 'Square',
+      rounded: 'Badge',
+      circle: 'Circle (PFP)',
+    },
+    avatarBgLabel: 'Avatar Background',
+    avatarBackgrounds: {
+      transparent: 'Transparent (PNG)',
+      burstCyan: 'Diamond Burst',
+      burstGold: 'Golden Sunburst',
+      burstEmerald: 'Emerald Pop',
+      burstPurple: 'Portal Glow',
+      burstCoral: 'Blaze Sunset',
+      overworldDay: 'Sunny Overworld',
+      sunsetPlains: 'Sunset Horizon',
+      starryNight: 'Starry Night',
+      snowyTaiga: 'Snowy Taiga',
+      netherRealm: 'Nether Wastes',
+      endVoid: 'The End',
+    },
+    avatarSizeLabel: 'Image Size',
+    avatarCopyBtn: 'Copy Image',
+    avatarCopyTooltip: 'Copy the rendered avatar PNG to your clipboard',
+    avatarCopiedToast: 'Avatar copied to clipboard!',
+    avatarDownloadBtn: 'Save Avatar .png',
+    avatarDownloadTooltip: 'Save your profile picture as a crisp .png file',
+    avatarSavedToast: 'Saved avatar:',
+
     aboutLicenseBtn: 'GPLv3',
     aboutLicenseTooltip: 'About Skinvil, copyright notice, and GNU GPLv3 free software license',
     aboutModalTitle: 'About Skinvil & GNU GPLv3 License',
@@ -630,7 +738,7 @@ export const TRANSLATIONS: Record<Locale, TranslationStrings> = {
 };
 
 export class I18nStore {
-  private locale: Locale = 'ro'; // Defaulting to Romanian for kids per specification!
+  private locale: Locale = 'en'; // Defaulting to English ('en')!
   private listeners: Set<(locale: Locale, t: TranslationStrings) => void> = new Set();
 
   public get currentLocale(): Locale {
