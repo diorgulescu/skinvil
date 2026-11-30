@@ -190,9 +190,10 @@ Before triggering [`release-msix.yml`](./.github/workflows/release-msix.yml) for
 | `MSIX_PUBLISHER_DISPLAY_NAME` | `Package/Properties/PublisherDisplayName` | `Skinvil Contributors` |
 
 - **Privacy Policy URL (for Partner Center Store listing):** Use [`PRIVACY.md`](./PRIVACY.md) (`https://github.com/diorgulescu/skinvil/blob/main/PRIVACY.md`).
-- **Regenerating MSIX Store Icons & Syncing Version Locally:**
+- **Regenerating MSIX Store Icons, Listing Art & Syncing Version Locally:**
   ```bash
   npm run msix:assets        # regenerate packaging/msix/Assets/*.png from src-tauri/icons/icon.png
+  npm run msix:store-art     # regenerate 24-bit RGB Poster, Box & 16:9 Super Hero Art in packaging/msix/store-art/
   npm run msix:sync-version  # sync 4-part Version in packaging/msix/Package.appxmanifest from tauri.conf.json & Cargo.toml
   ```
 

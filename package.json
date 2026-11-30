@@ -12,7 +12,8 @@
     "test": "vitest run",
     "tauri": "tauri",
     "msix:assets": "node packaging/msix/generate-assets.mjs",
-    "msix:sync-version": "node packaging/msix/prepare-manifest.mjs --sync-template"
+    "msix:sync-version": "node packaging/msix/prepare-manifest.mjs --sync-template",
+    "msix:store-art": "node scripts/generate-store-art.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.2.0",
