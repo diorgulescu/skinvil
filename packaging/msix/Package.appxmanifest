@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!--
+  Microsoft Store MSIX Manifest Template for Skinvil (Tauri v2 Desktop / Win32 FullTrust)
+
+  Partner Center placeholders (injected automatically in CI via GitHub Secrets or prepare-manifest.mjs):
+    - __MSIX_IDENTITY_NAME__          -> Partner Center > Product management > Product Identity > Package/Identity/Name
+                                         Example: 12345Publisher.Skinvil
+    - __MSIX_PUBLISHER__              -> Partner Center > Product management > Product Identity > Package/Identity/Publisher
+                                         Example: CN=00000000-0000-0000-0000-000000000000
+    - __MSIX_PUBLISHER_DISPLAY_NAME__ -> Partner Center > Product management > Product Identity > Package/Properties/PublisherDisplayName
+                                         Example: Skinvil Contributors
+
+  Version synchronization:
+    - MSIX requires a 4-part version (Major.Minor.Build.0, with Revision = 0 for Microsoft Store desktop submissions).
+    - Kept in sync with src-tauri/tauri.conf.json and src-tauri/Cargo.toml via:
+        npm run msix:sync-version
+-->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap rescap">
+
+  <Identity
+    Name="__MSIX_IDENTITY_NAME__"
+    Publisher="__MSIX_PUBLISHER__"
+    Version="1.0.0.0"
+    ProcessorArchitecture="x64" />
+
+  <Properties>
+    <DisplayName>Skinvil</DisplayName>
+    <PublisherDisplayName>__MSIX_PUBLISHER_DISPLAY_NAME__</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+    <Description>Kid-friendly, 100% offline 3D voxel character skin creator and .mcpack studio.</Description>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily
+      Name="Windows.Desktop"
+      MinVersion="10.0.17763.0"
+      MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="en-US" />
+  </Resources>
+
+  <Applications>
+    <Application
+      Id="App"
+      Executable="skinvil.exe"
+      EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+        DisplayName="Skinvil"
+        Description="Kid-friendly, 100% offline 3D voxel character skin creator and .mcpack studio."
+        BackgroundColor="#12141C"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile
+          Wide310x150Logo="Assets\Wide310x150Logo.png"
+          ShortName="Skinvil">
+          <uap:ShowNameOnTiles>
+            <uap:ShowOn Tile="square150x150Logo" />
+            <uap:ShowOn Tile="wide310x150Logo" />
+          </uap:ShowNameOnTiles>
+        </uap:DefaultTile>
+      </uap:VisualElements>
+    </Application>
+  </Applications>
+
+  <!--
+    Skinvil operates 100% offline with zero network calls or telemetry.
+    Only runFullTrust is declared (required for Win32 / Tauri v2 Desktop Bridge executables);
+    internetClient and all network capabilities are intentionally omitted.
+  -->
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

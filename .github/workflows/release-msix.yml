@@ -1,0 +1,176 @@
+# SPDX-License-Identifier: GPL-3.0-only
+name: Build & Release Microsoft Store MSIX
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      use_fallback_identity:
+        description: 'Use local test MSIX identity if Partner Center secrets are not configured yet (do NOT upload fallback MSIX to Partner Center)'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-msix-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  package-msix:
+    name: Build Unsigned MSIX (Windows x64)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Setup Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust cargo cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - name: Setup Windows App Development CLI (winapp)
+        uses: microsoft/setup-WinAppCli@v0.3
+        with:
+          version: latest
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Run frontend unit tests
+        run: npm test
+
+      - name: Run Rust backend unit tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml
+
+      - name: Build Tauri release executable without classic bundlers
+        env:
+          NO_STRIP: 'true'
+        run: npm run tauri build -- --no-bundle
+
+      - name: Stage MSIX folder (skinvil.exe, Package.appxmanifest, Assets/)
+        shell: pwsh
+        env:
+          MSIX_IDENTITY_NAME: ${{ secrets.MSIX_IDENTITY_NAME }}
+          MSIX_PUBLISHER: ${{ secrets.MSIX_PUBLISHER }}
+          MSIX_PUBLISHER_DISPLAY_NAME: ${{ secrets.MSIX_PUBLISHER_DISPLAY_NAME }}
+          GITHUB_REF_VALUE: ${{ github.ref }}
+          GITHUB_REF_NAME_VALUE: ${{ github.ref_name }}
+          USE_FALLBACK_IDENTITY: ${{ inputs.use_fallback_identity }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+
+          $tauriConf = Get-Content -Raw 'src-tauri/tauri.conf.json' | ConvertFrom-Json
+          if ($env:GITHUB_REF_VALUE -like 'refs/tags/v*') {
+            $rawVersion = $env:GITHUB_REF_NAME_VALUE
+          } else {
+            $rawVersion = [string]$tauriConf.version
+          }
+
+          $stageArgs = @(
+            'packaging/msix/prepare-manifest.mjs',
+            '--stage', 'target-msix/staging',
+            '--exe', 'src-tauri/target/release/skinvil.exe',
+            '--version', $rawVersion,
+            '--arch', 'x64'
+          )
+          if ($env:USE_FALLBACK_IDENTITY -eq 'true' -and $env:GITHUB_REF_VALUE -notlike 'refs/tags/v*') {
+            $stageArgs += '--use-fallback-identity'
+          }
+
+          node @stageArgs
+          if ($LASTEXITCODE -ne 0) {
+            throw "Failed to stage MSIX folder (exit code $LASTEXITCODE)."
+          }
+
+          # Keep an external copy of the rendered manifest so `winapp pack --manifest` never copies a file onto itself
+          Copy-Item -Path 'target-msix/staging/Package.appxmanifest' -Destination 'target-msix/Package.appxmanifest' -Force
+
+          [xml]$manifestXml = Get-Content -Raw 'target-msix/staging/Package.appxmanifest'
+          $msixVersion = $manifestXml.Package.Identity.Version
+          $msixOutPath = "target-msix/Skinvil_${msixVersion}_x64.msix"
+
+          "MSIX_VERSION=$msixVersion" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "MSIX_OUT_PATH=$msixOutPath" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Pack unsigned MSIX for Microsoft Partner Center
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+
+          winapp --version
+          winapp pack .\target-msix\staging `
+            --manifest .\target-msix\Package.appxmanifest `
+            --output ".\$env:MSIX_OUT_PATH"
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "winapp pack failed with exit code $LASTEXITCODE."
+          }
+
+          $builtMsix = Get-ChildItem -Path 'target-msix' -Filter '*.msix' -Recurse | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          if (-not $builtMsix) {
+            throw 'No .msix package was generated under target-msix/.'
+          }
+
+          Write-Host "Built unsigned MSIX package: $($builtMsix.FullName) ($($builtMsix.Length) bytes)"
+          "MSIX_BUILT_FILE=$($builtMsix.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Upload MSIX package as GitHub Actions Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: skinvil-windows-x64-msix
+          path: ${{ env.MSIX_BUILT_FILE }}
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Attach MSIX package to GitHub Release (on v* tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+
+          $releaseExists = $true
+          gh release view "$env:RELEASE_TAG" *> $null
+          if ($LASTEXITCODE -ne 0) {
+            $releaseExists = $false
+          }
+
+          if ($releaseExists) {
+            gh release upload "$env:RELEASE_TAG" "$env:MSIX_BUILT_FILE" --clobber
+          } else {
+            $notes = @(
+              "## Skinvil $env:RELEASE_TAG — 100% Offline 3D Voxel Skin Creator & ``.mcpack`` Studio",
+              "",
+              "### Downloads",
+              "- **macOS (Apple Silicon & Universal):** Download the ``.dmg``, drag **Skinvil.app** to **Applications**, and if Gatekeeper blocks unsigned apps run ``xattr -cr /Applications/Skinvil.app`` in Terminal.",
+              "- **Windows (x64):** Download the ``.msi`` or ``-setup.exe`` installer (if Windows SmartScreen appears, click **More info -> Run anyway**). Unsigned ``.msix`` is attached for Microsoft Partner Center submission.",
+              "- **Linux (x64):** Download the ``.AppImage`` (``chmod +x Skinvil*.AppImage``), Debian/Ubuntu ``.deb``, or Fedora/RHEL ``.rpm`` package.",
+              "",
+              "> NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT."
+            ) -join "`n"
+
+            gh release create "$env:RELEASE_TAG" "$env:MSIX_BUILT_FILE" `
+              --title "Skinvil $env:RELEASE_TAG" `
+              --notes "$notes"
+            if ($LASTEXITCODE -ne 0) {
+              # Handle race if release.yml created the GitHub Release concurrently
+              gh release upload "$env:RELEASE_TAG" "$env:MSIX_BUILT_FILE" --clobber
+            }
+          }

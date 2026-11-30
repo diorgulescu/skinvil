@@ -103,6 +103,8 @@ Because **Skinvil** is free, community-built open-source software distributed wi
 skinvil/
 ├── app-icon.svg                 # Canonical SVG brand mark used across UI, favicon, and docs
 ├── LICENSE                      # Full verbatim GNU General Public License v3.0
+├── PRIVACY.md                   # Bilingual EN/RO offline Privacy Policy (Microsoft Store Partner Center URL)
+├── packaging/msix/              # Microsoft Store MSIX manifest template, Store PNG assets & staging scripts
 ├── site/                        # Static EN/RO project homepage & screenshots deployed to GitHub Pages
 ├── index.html                   # Offline entry HTML
 ├── src/
@@ -156,7 +158,7 @@ npm run tauri build
 
 ## GitHub Actions CI, Releases & GitHub Pages
 
-This repository includes three GitHub Actions workflows under `.github/workflows/`:
+This repository includes four GitHub Actions workflows under `.github/workflows/`:
 
 1. **Continuous Binary Builds ([`.github/workflows/build.yml`](./.github/workflows/build.yml))**
    - Runs automatically on pushes to `main` / `master`, pull requests, or manually via **Actions → Run workflow**.
@@ -171,8 +173,28 @@ This repository includes three GitHub Actions workflows under `.github/workflows
      git push origin v1.0.0
      ```
    - Publishes a GitHub Release with native installers attached for **macOS** (Universal & Apple Silicon `.dmg`), **Windows** (`.msi` & `-setup.exe`), and **Linux** (`.AppImage`, `.deb`, `.rpm`).
-3. **GitHub Pages Homepage Deployment ([`.github/workflows/pages.yml`](./.github/workflows/pages.yml))**
+3. **Microsoft Store MSIX Package ([`.github/workflows/release-msix.yml`](./.github/workflows/release-msix.yml))**
+   - Triggered on `v*` version tags or manually via **Actions → Build & Release Microsoft Store MSIX → Run workflow** on `windows-latest`.
+   - Compiles `skinvil.exe` (`npm run tauri build -- --no-bundle`), injects Partner Center identity fields and the 4-part version into [`packaging/msix/Package.appxmanifest`](./packaging/msix/Package.appxmanifest), packs an unsigned Store-ready `.msix` using `winapp pack` (`microsoft/setup-WinAppCli`), uploads it as a GitHub Actions Artifact (`skinvil-windows-x64-msix`), and attaches it to the GitHub Release on `v*` tags.
+4. **GitHub Pages Homepage Deployment ([`.github/workflows/pages.yml`](./.github/workflows/pages.yml))**
    - Automatically publishes `./site` (project overview, bilingual `EN | RO` toggle, and studio screenshots) to `https://diorgulescu.github.io/skinvil/` on pushes to `main` (enable **Settings → Pages → Build and deployment → Source: GitHub Actions** once in the GitHub repository settings).
+
+### Microsoft Store Partner Center Secrets (`MSIX`)
+
+Before triggering [`release-msix.yml`](./.github/workflows/release-msix.yml) for an official Store submission, open your app in **Microsoft Partner Center → Product management → Product Identity** and configure these **3 GitHub Actions repository secrets** (**Settings → Secrets and variables → Actions → New repository secret**):
+
+| GitHub Secret | Partner Center Field | Example Value |
+| :--- | :--- | :--- |
+| `MSIX_IDENTITY_NAME` | `Package/Identity/Name` | `12345YourPublisher.Skinvil` |
+| `MSIX_PUBLISHER` | `Package/Identity/Publisher` | `CN=00000000-0000-0000-0000-000000000000` |
+| `MSIX_PUBLISHER_DISPLAY_NAME` | `Package/Properties/PublisherDisplayName` | `Skinvil Contributors` |
+
+- **Privacy Policy URL (for Partner Center Store listing):** Use [`PRIVACY.md`](./PRIVACY.md) (`https://github.com/diorgulescu/skinvil/blob/main/PRIVACY.md`).
+- **Regenerating MSIX Store Icons & Syncing Version Locally:**
+  ```bash
+  npm run msix:assets        # regenerate packaging/msix/Assets/*.png from src-tauri/icons/icon.png
+  npm run msix:sync-version  # sync 4-part Version in packaging/msix/Package.appxmanifest from tauri.conf.json & Cargo.toml
+  ```
 
 ---
 
