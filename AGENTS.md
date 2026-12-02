@@ -26,7 +26,8 @@ npm run tauri build                      # native installers (.dmg/.msi/.AppImag
 src/
 ├── main.ts               # entry point
 ├── core/                 # pure logic (no DOM): uvMap, skinCanvas, paintTools, palettes,
-│                         #   starterSkins, wardrobeClient (IPC + browser fallback), bytes
+│                         #   starterSkins, voxelBackgrounds, ambientAudio, avatarGenerator,
+│                         #   wardrobeClient (IPC + browser fallback), bytes
 ├── ui/                   # DOM components: appShell, editor2D, colorPanel, dragDrop,
 │                         #   mannequinWidget, wardrobeModal, icons
 ├── viewport/             # Three.js 3D stage (skinStage3D)

@@ -105,6 +105,7 @@ export class SkinStage3D {
   };
 
   public onHoverChange?: (info: HoverInfo | null) => void;
+  public onBackgroundChange?: (id: StageBackgroundId) => void;
 
   constructor(
     container: HTMLElement,
@@ -509,12 +510,16 @@ export class SkinStage3D {
   }
 
   public setBackground(next: StageBackgroundId): void {
+    const changed = this.backgroundId !== next;
     this.backgroundId = next;
     this.container.dataset.background = next;
 
     if (next === 'none') {
       this.scene.background = null;
       this.floorGrid.visible = true;
+      if (changed) {
+        this.onBackgroundChange?.(next);
+      }
       return;
     }
 
@@ -548,6 +553,9 @@ export class SkinStage3D {
 
     this.scene.background = cubeTex;
     this.floorGrid.visible = false;
+    if (changed) {
+      this.onBackgroundChange?.(next);
+    }
   }
 
   public getBackground(): StageBackgroundId {

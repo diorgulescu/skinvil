@@ -14,6 +14,8 @@ export type Locale = 'ro' | 'en';
 export interface TranslationStrings {
   appSubtitle: string;
   langToggleTooltip: string;
+  ambientAudioOffTooltip: string;
+  ambientAudioOnTooltip: string;
 
   // Header actions & 18 Starter Templates (Characters + Universal Mobs)
   templatesBtn: string;
@@ -202,6 +204,9 @@ export const TRANSLATIONS: Record<Locale, TranslationStrings> = {
   ro: {
     appSubtitle: 'Atelier 3D de Skin-uri Voxel',
     langToggleTooltip: 'Schimbă limba instant (Română / Engleză)',
+    ambientAudioOffTooltip:
+      'Pornește muzica ambientală calmă (sincronizată cu fundalul 3D)',
+    ambientAudioOnTooltip: 'Oprește muzica ambientală',
 
     templatesBtn: 'Șabloane (18)',
     templatesTooltip: 'Alege unul dintre cele 18 personaje și creaturi 100% offline',
@@ -470,6 +475,9 @@ export const TRANSLATIONS: Record<Locale, TranslationStrings> = {
   en: {
     appSubtitle: '3D Voxel Character Skin Forge',
     langToggleTooltip: 'Switch language instantly (Romanian / English)',
+    ambientAudioOffTooltip:
+      'Turn on calm ambient music (synced with 3D background)',
+    ambientAudioOnTooltip: 'Mute ambient music',
 
     templatesBtn: 'Templates (18)',
     templatesTooltip: 'Pick one of the 18 universal 100% offline starter characters & mobs',

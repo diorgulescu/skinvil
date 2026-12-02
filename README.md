@@ -34,6 +34,10 @@ Designed for ages 6–12 with an instant **English (`EN`) / Romanian (`RO`)** bi
   - Edit, duplicate, rename, or delete saved skins, check multiple characters, and click **Forge `.mcpack`** to generate a ready-to-install Minecraft Bedrock skin pack (`manifest.json`, `skins.json`, `texts/languages.json`, `texts/en_US.lang`, and `<skin_slug>.png` written directly at the archive root) or **Export PNGs** for Minecraft Java Edition.
 - **Built-In Avatar & Profile Picture Studio**
   - Generate square, rounded-badge, or circular profile pictures (`256×256`, `512×512`, or `1024×1024` `.png`) directly from your active character in four styles (**3D Hero Bust**, **3D Head**, **2D Pixel Face**, and **Mini-Totem**) over vibrant sunburst badges, 3D Minecraft voxel worlds, or transparent PNG backgrounds.
+- **100% Offline Procedural Ambient Music & Atmosphere Engine**
+  - Native Web Audio API polyphonic synthesizer (zero external `.mp3`/`.ogg` files and zero extra packages) combining warm `sine` + slightly detuned `triangle` oscillators, low-pass `BiquadFilterNode` shaping, an in-memory procedural stereo `ConvolverNode` reverb, and subtle scene-adapted filtered atmospheric noise.
+  - Plays sparse, non-repetitive arpeggiated phrases at organic 5–12 second intervals and crossfades smoothly (~1.5s) across **7 distinct musical themes** synchronized with the 3D Skybox selector (*No Background* C Major/Lydian piano, *Sunny Overworld* F Lydian + meadow breeze, *Sunset Horizon* D Dorian, *Starry Night* E Minor pentatonic celesta, *Snowy Taiga* B Minor + arctic breeze, *Nether Wastes* warm cavernous drone, and *The End* ethereal modulated pad).
+  - Controlled via a compact **`🔇` / `🔊`** toggle in the header (`OFF` by default for WebView autoplay compliance, persisted in `localStorage`, and auto-faded on `document.visibilitychange`).
 
 ---
 
@@ -47,6 +51,7 @@ Designed for ages 6–12 with an instant **English (`EN`) / Romanian (`RO`)** bi
 | **Middle-Drag Anywhere** | Pan 3D camera target |
 | **Mouse Wheel / Trackpad Scroll** | Zoom in / out |
 | **`⏸` / `▶` Button** | Freeze / resume real-time pose animation at the exact current stride phase |
+| **`🔇` / `🔊` Header Button** | Toggle 100% offline procedural ambient music & scene atmosphere (persisted in `localStorage`) |
 | **`B`** | Pencil tool (`1px`) |
 | **`E`** | Eraser tool |
 | **`G`** | UV-Face-Bounded Bucket Fill |
@@ -108,7 +113,7 @@ skinvil/
 ├── site/                        # Static EN/RO project homepage & screenshots deployed to GitHub Pages
 ├── index.html                   # Offline entry HTML
 ├── src/
-│   ├── core/                    # 64×64 RGBA engine, UV spec, paint tools, palettes, templates, voxel skyboxes, avatar renderer, IPC bridge
+│   ├── core/                    # 64×64 RGBA engine, UV spec, paint tools, palettes, templates, voxel skyboxes, procedural Web Audio ambient engine, avatar renderer, IPC bridge
 │   ├── viewport/skinStage3D.ts  # Three.js voxel rig, anatomical joint animations, 3D skybox cubemaps, per-face UV clamp shader, raycast controls
 │   ├── ui/                      # App shell, synced 2D UV editor, HSV color dock, mini-mannequin, Wardrobe, Avatar Studio & GPLv3 modals
 │   ├── i18n/translations.ts     # Bilingual EN / RO strings & reactive locale store (English default)
@@ -169,8 +174,8 @@ This repository includes four GitHub Actions workflows under `.github/workflows/
 2. **Automated GitHub Releases ([`.github/workflows/release.yml`](./.github/workflows/release.yml))**
    - Triggered when pushing a version tag matching `v*` (or manually via **Run workflow**):
      ```bash
-     git tag v1.0.0
-     git push origin v1.0.0
+     git tag v1.1.0
+     git push origin v1.1.0
      ```
    - Publishes a GitHub Release with native installers attached for **macOS** (Universal & Apple Silicon `.dmg`), **Windows** (`.msi` & `-setup.exe`), and **Linux** (`.AppImage`, `.deb`, `.rpm`).
 3. **Microsoft Store MSIX Package ([`.github/workflows/release-msix.yml`](./.github/workflows/release-msix.yml))**

@@ -1739,6 +1739,23 @@ input[type='text'] {
 }
 
 /* ================= ABOUT & GNU GPLv3 LICENSE MODAL ================= */
+.audio-toggle-btn {
+  min-width: 36px;
+  padding: 5px 9px;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.audio-toggle-btn.is-playing {
+  background: var(--accent-cyan-dark);
+  border-color: var(--accent-cyan);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.3), 0 3px 0 var(--border-dark);
+}
+
+.audio-toggle-btn.is-playing:hover:not(:disabled) {
+  background: #0ea5e9;
+}
+
 .license-badge-btn {
   padding: 5px 9px;
   font-size: 11.5px;

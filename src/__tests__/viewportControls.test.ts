@@ -332,7 +332,7 @@ describe('Brand Identity (app-icon.svg) & UI Shell Cleanup', () => {
     // Open interactive legal notices modal (GNU GPLv3 Section 0 & 5d) — defaults to EN
     licenseBtn.click();
     expect(aboutBackdrop.classList.contains('hidden')).toBe(false);
-    expect(aboutBackdrop.textContent).toContain('Skinvil v1.0.0 • Copyright (C) 2026 Skinvil Contributors');
+    expect(aboutBackdrop.textContent).toContain('Skinvil v1.1.0 • Copyright (C) 2026 Skinvil Contributors');
     expect(aboutBackdrop.textContent).toContain('WITHOUT ANY WARRANTY');
     expect(aboutBackdrop.textContent).toContain('NOT AN OFFICIAL MINECRAFT PRODUCT');
     expect(licensePre.textContent).toBe(rawLicense);

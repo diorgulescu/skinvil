@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+import { AmbientAudioEngine } from '../core/ambientAudio';
 import { base64ToUint8Array, uint8ArrayToBase64 } from '../core/bytes';
 import {
   PaintController,
@@ -46,6 +47,7 @@ export class SkinvilApp {
   private readonly engine = new SkinCanvasEngine();
   private readonly paintController: PaintController;
   private readonly backend = new WardrobeBackendClient();
+  private readonly ambientAudio: AmbientAudioEngine;
 
   private settings: PaintSettings = {
     tool: 'pencil',
@@ -108,6 +110,7 @@ export class SkinvilApp {
   private toggle2DBtn!: HTMLButtonElement;
   private toggle2DLabelEl!: HTMLElement;
 
+  private ambientAudioBtn!: HTMLButtonElement;
   private langRoBtn!: HTMLButtonElement;
   private langEnBtn!: HTMLButtonElement;
   private langSwitchWrap!: HTMLElement;
@@ -155,6 +158,7 @@ export class SkinvilApp {
 
   constructor(mountEl: HTMLElement) {
     this.paintController = new PaintController(this.engine);
+    this.ambientAudio = new AmbientAudioEngine({ initialTheme: this.activeBackgroundId });
 
     const initialSkin = generateStarterSkin('explorer', this.settings.model);
     this.engine.replaceWithImageData(initialSkin, false);
@@ -193,6 +197,7 @@ export class SkinvilApp {
     });
 
     this.i18n.subscribe(() => this.refreshAllLabels());
+    this.ambientAudio.subscribe(() => this.syncAmbientAudioButton());
 
     this.skinNameInput.value = this.i18n.t.templates.explorer;
     this.refreshAllLabels();
@@ -204,8 +209,13 @@ export class SkinvilApp {
     window.addEventListener('pagehide', () => this.dispose());
   }
 
-  /** Releases the 3D renderer, animation loop, and resize observer. */
+  public get audioEngine(): AmbientAudioEngine {
+    return this.ambientAudio;
+  }
+
+  /** Releases the 3D renderer, animation loop, ambient audio engine, and resize observer. */
   public dispose(): void {
+    this.ambientAudio?.dispose();
     this.stage3D?.dispose();
   }
 
@@ -310,6 +320,14 @@ export class SkinvilApp {
       });
     });
 
+    this.ambientAudioBtn = document.createElement('button');
+    this.ambientAudioBtn.type = 'button';
+    this.ambientAudioBtn.className = 'block-btn header-btn audio-toggle-btn';
+    this.ambientAudioBtn.addEventListener('click', () => {
+      this.ambientAudio.toggle();
+      this.syncAmbientAudioButton();
+    });
+
     this.langSwitchWrap = document.createElement('div');
     this.langSwitchWrap.className = 'segmented-pill lang-pill';
 
@@ -340,6 +358,7 @@ export class SkinvilApp {
       this.exportBtn,
       this.avatarBtn,
       makeDivider(),
+      this.ambientAudioBtn,
       this.langSwitchWrap,
       this.aboutLicenseBtn
     );
@@ -856,6 +875,9 @@ export class SkinvilApp {
       this.lastHover = info;
       this.renderHoverStatus();
     };
+    this.stage3D.onBackgroundChange = (id) => {
+      this.ambientAudio.setTheme(id);
+    };
 
     this.editor2D = new SyncedEditor2D(
       this.engine,
@@ -1194,6 +1216,7 @@ export class SkinvilApp {
   public setStageBackground(id: StageBackgroundId): void {
     this.activeBackgroundId = id;
     this.stage3D.setBackground(id);
+    this.ambientAudio.setTheme(id);
     this.drawBackgroundThumb(this.bgBtnSwatchCanvas, id);
     this.bgBtnCurrentEl.textContent = this.i18n.t.backgrounds[id];
     for (const meta of STAGE_BACKGROUNDS) {
@@ -1233,6 +1256,18 @@ export class SkinvilApp {
       this.engine.undoCount > 0 ? String(this.engine.undoCount) : '';
   }
 
+  private syncAmbientAudioButton(): void {
+    const enabled = this.ambientAudio.isEnabled;
+    const t = this.i18n.t;
+    const label = enabled ? t.ambientAudioOnTooltip : t.ambientAudioOffTooltip;
+    this.ambientAudioBtn.textContent = enabled ? '🔊' : '🔇';
+    this.ambientAudioBtn.classList.toggle('active-toggle', enabled);
+    this.ambientAudioBtn.classList.toggle('is-playing', enabled);
+    this.ambientAudioBtn.setAttribute('aria-pressed', String(enabled));
+    this.ambientAudioBtn.setAttribute('aria-label', label);
+    this.ambientAudioBtn.title = label;
+  }
+
   private syncPosePlayPauseButton(): void {
     const paused = this.stage3D.isPaused;
     const t = this.i18n.t;
@@ -1265,6 +1300,7 @@ export class SkinvilApp {
     this.langRoBtn.classList.toggle('active', loc === 'ro');
     this.langEnBtn.classList.toggle('active', loc === 'en');
     this.langSwitchWrap.title = t.langToggleTooltip;
+    this.syncAmbientAudioButton();
 
     this.subtitleEl.textContent = t.appSubtitle;
 
