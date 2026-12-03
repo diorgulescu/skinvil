@@ -66,8 +66,10 @@ import {
   AMBIENT_AUDIO_STORAGE_KEY,
   AMBIENT_THEMES,
   AmbientAudioEngine,
-  PHRASE_INTERVAL_MAX_MS,
-  PHRASE_INTERVAL_MIN_MS,
+  BARS_PER_CYCLE,
+  BPM_MAX,
+  BPM_MIN,
+  getSwungStepDurationSec,
   THEME_CROSSFADE_SECONDS,
 } from '../core/ambientAudio';
 import { STAGE_BACKGROUNDS, type StageBackgroundId } from '../core/voxelBackgrounds';
@@ -147,11 +149,24 @@ class MockConvolverNode {
   public disconnect(): void {}
 }
 
+class MockDelayNode {
+  public readonly delayTime = new MockAudioParam();
+  public connect(): void {}
+  public disconnect(): void {}
+}
+
+class MockStereoPannerNode {
+  public readonly pan = new MockAudioParam();
+  public connect(): void {}
+  public disconnect(): void {}
+}
+
 class MockBufferSourceNode {
   public buffer: AudioBuffer | null = null;
   public loop = false;
   public started = false;
   public stopped = false;
+  public onended: (() => void) | null = null;
   public connect(): void {}
   public disconnect(): void {}
   public start(): void {
@@ -172,6 +187,8 @@ class MockAudioContext {
   public readonly oscillators: MockOscillatorNode[] = [];
   public readonly filters: MockBiquadFilterNode[] = [];
   public readonly convolvers: MockConvolverNode[] = [];
+  public readonly delays: MockDelayNode[] = [];
+  public readonly stereoPanners: MockStereoPannerNode[] = [];
   public readonly bufferSources: MockBufferSourceNode[] = [];
 
   public resumeCalls = 0;
@@ -200,6 +217,18 @@ class MockAudioContext {
     const c = new MockConvolverNode();
     this.convolvers.push(c);
     return c as unknown as ConvolverNode;
+  }
+
+  public createDelay(): DelayNode {
+    const d = new MockDelayNode();
+    this.delays.push(d);
+    return d as unknown as DelayNode;
+  }
+
+  public createStereoPanner(): StereoPannerNode {
+    const p = new MockStereoPannerNode();
+    this.stereoPanners.push(p);
+    return p as unknown as StereoPannerNode;
   }
 
   public createBufferSource(): AudioBufferSourceNode {
@@ -305,14 +334,13 @@ describe('Procedural Offline Ambient Audio Engine & Skybox Synchronization', () 
     document.body.innerHTML = '';
   });
 
-  it('defaults to OFF with zero AudioContext instantiation, starts/stops cleanly, and persists state in localStorage', () => {
+  it('defaults to OFF with zero AudioContext instantiation, wires stereo reverb + tempo-synced ping-pong delay, and persists state in localStorage', () => {
     const engine = new AmbientAudioEngine();
     expect(engine.isEnabled).toBe(false);
     expect(engine.currentTheme).toBe('none');
-    // Respects WebView2/WKWebView autoplay policy: no AudioContext created while OFF
     expect(createdContexts).toHaveLength(0);
 
-    // Enable audio -> builds stereo ConvolverNode impulse response + filtered atmosphere + schedules phrases
+    // Enable audio -> builds stereo ConvolverNode reverb + tempo-synced stereo ping-pong delay + atmosphere
     engine.toggle();
     expect(engine.isEnabled).toBe(true);
     expect(window.localStorage.getItem(AMBIENT_AUDIO_STORAGE_KEY)).toBe('true');
@@ -321,25 +349,25 @@ describe('Procedural Offline Ambient Audio Engine & Skybox Synchronization', () 
     const ctx = createdContexts[0];
     expect(ctx.convolvers).toHaveLength(1);
     expect(ctx.convolvers[0].buffer?.numberOfChannels).toBe(2);
-    expect(ctx.bufferSources).toHaveLength(1);
-    expect(ctx.bufferSources[0].loop).toBe(true);
-    expect(ctx.bufferSources[0].started).toBe(true);
 
-    // Trigger a melodic phrase and verify warm sine + detuned triangle oscillators + lowpass filter
-    const oscCountBefore = ctx.oscillators.length;
+    // Tempo-synced stereo ping-pong delay (L/R DelayNodes + L/R StereoPannerNodes)
+    expect(ctx.delays).toHaveLength(2);
+    const expectedEchoSec = (60 / AMBIENT_THEMES.none.bpm / 4) * AMBIENT_THEMES.none.delaySteps;
+    expect(ctx.delays[0].delayTime.value).toBeCloseTo(expectedEchoSec, 4);
+    expect(ctx.stereoPanners).toHaveLength(2);
+    expect(ctx.stereoPanners[0].pan.value).toBeLessThan(0);
+    expect(ctx.stereoPanners[1].pan.value).toBeGreaterThan(0);
+
+    // Continuous filtered atmosphere loop is active
+    expect(ctx.bufferSources.some((s) => s.loop && s.started)).toBe(true);
+
+    // Warm sine + detuned triangle melodic voices are triggered
     const notesPlayed = engine.triggerPhraseNow();
-    expect(notesPlayed).toBeGreaterThanOrEqual(2);
-    const voiceOscs = ctx.oscillators.slice(oscCountBefore);
-    expect(voiceOscs.length).toBe(notesPlayed * 2);
-    expect(voiceOscs.some((o) => o.type === 'sine')).toBe(true);
+    expect(notesPlayed).toBe(4);
+    expect(ctx.oscillators.some((o) => o.type === 'sine')).toBe(true);
     expect(
-      voiceOscs.some((o) => o.type === 'triangle' && o.detune.value !== 0)
+      ctx.oscillators.some((o) => o.type === 'triangle' && o.detune.value !== 0)
     ).toBe(true);
-
-    // Advance organic phrase timer (initial bloom + 5-12s subsequent phrase)
-    const afterFirstCount = ctx.oscillators.length;
-    vi.advanceTimersByTime(1500 + PHRASE_INTERVAL_MAX_MS);
-    expect(ctx.oscillators.length).toBeGreaterThan(afterFirstCount);
 
     // Disable audio -> persists 'false', ramps master gain to 0, and suspends AudioContext
     engine.toggle();
@@ -363,7 +391,72 @@ describe('Procedural Offline Ambient Audio Engine & Skybox Synchronization', () 
     restoredEngine.dispose();
   });
 
-  it('defines all 7 skybox musical themes (5–12s intervals) and crossfades (~1.5s) when switching backgrounds', () => {
+  it('evolves across automated 4-bar arrangement sections (Intro -> Bass Entry -> Full Groove -> Break -> Reprise) with bass, lo-fi drums, and ear candy', () => {
+    const engine = new AmbientAudioEngine({
+      initialTheme: 'overworldDay',
+      rng: () => 0.3,
+    });
+    engine.setEnabled(true);
+    const ctx = createdContexts[0];
+
+    const bpm = AMBIENT_THEMES.overworldDay.bpm; // 78 BPM
+    const oneCycleMs = Math.ceil((60 / bpm) * 4 * BARS_PER_CYCLE * 1000);
+
+    // Cycle 0: Intro -> melodic motifs play, bass & percussion stay silent
+    expect(engine.currentSection).toBe('intro');
+    vi.advanceTimersByTime(Math.floor(oneCycleMs * 0.8));
+    expect(engine.playbackStats.melodicNotes).toBeGreaterThan(0);
+    expect(engine.playbackStats.bassNotes).toBe(0);
+    expect(engine.playbackStats.kickHits).toBe(0);
+
+    // Advance into Cycle 1: Bass Entry -> syncopated bass enters, drums still wait
+    vi.advanceTimersByTime(Math.floor(oneCycleMs * 0.5));
+    expect(engine.currentSection).toBe('bassEntry');
+    expect(engine.playbackStats.bassNotes).toBeGreaterThan(0);
+    expect(engine.playbackStats.kickHits).toBe(0);
+
+    // Advance into Cycle 2 & 3: Full Groove -> soft sine kick (105Hz -> 42Hz), woodblock, and brush enter
+    vi.advanceTimersByTime(oneCycleMs);
+    expect(engine.currentSection).toBe('fullGroove');
+    expect(engine.playbackStats.kickHits).toBeGreaterThan(0);
+    expect(engine.playbackStats.woodblockHits).toBeGreaterThan(0);
+    expect(engine.playbackStats.brushHits).toBeGreaterThan(0);
+
+    // Verify soft kick uses sinusoidal pitch-drop 105Hz -> 42Hz
+    const kickOsc = ctx.oscillators.find(
+      (o) =>
+        o.type === 'sine' &&
+        o.frequency.events.some((e) => e.value === 105) &&
+        o.frequency.events.some((e) => e.value === 42)
+    );
+    expect(kickOsc).toBeDefined();
+
+    // Advance through second Full Groove cycle into Cycle 4: Atmospheric Break -> drums pause
+    vi.advanceTimersByTime(oneCycleMs * 2);
+    expect(engine.currentSection).toBe('atmosphericBreak');
+    const kicksAtBreakStart = engine.playbackStats.kickHits;
+    const woodblocksAtBreakStart = engine.playbackStats.woodblockHits;
+    vi.advanceTimersByTime(Math.floor(oneCycleMs * 0.5));
+    expect(engine.playbackStats.kickHits).toBe(kicksAtBreakStart);
+    expect(engine.playbackStats.woodblockHits).toBe(woodblocksAtBreakStart);
+    expect(engine.playbackStats.earCandyTriggers).toBeGreaterThan(0);
+
+    // Advance into Cycle 5: Reprise -> percussion returns warmly
+    vi.advanceTimersByTime(oneCycleMs);
+    expect(engine.currentSection).toBe('reprise');
+    expect(engine.playbackStats.kickHits).toBeGreaterThan(kicksAtBreakStart);
+
+    // Explicitly verify all 3 ear-candy micro-effects synthesize cleanly
+    const beforeEarCandy = engine.playbackStats.earCandyTriggers;
+    expect(engine.triggerEarCandyNow('harpCascade')).toBe('harpCascade');
+    expect(engine.triggerEarCandyNow('reverseSwell')).toBe('reverseSwell');
+    expect(engine.triggerEarCandyNow('crystalHarmonics')).toBe('crystalHarmonics');
+    expect(engine.playbackStats.earCandyTriggers).toBe(beforeEarCandy + 3);
+
+    engine.dispose();
+  });
+
+  it('defines all 7 skybox themes (64–86 BPM, swing, 4-chord progressions, 3 motifs) and crossfades (~1.5s) on background switch', () => {
     const allIds: StageBackgroundId[] = STAGE_BACKGROUNDS.map((b) => b.id);
     expect(allIds).toEqual([
       'none',
@@ -378,32 +471,45 @@ describe('Procedural Offline Ambient Audio Engine & Skybox Synchronization', () 
     for (const id of allIds) {
       const spec = AMBIENT_THEMES[id];
       expect(spec).toBeDefined();
-      expect(spec.intervalMinMs).toBeGreaterThanOrEqual(PHRASE_INTERVAL_MIN_MS);
-      expect(spec.intervalMaxMs).toBeLessThanOrEqual(PHRASE_INTERVAL_MAX_MS);
-      expect(spec.voicings.length).toBeGreaterThanOrEqual(5);
+      expect(spec.bpm).toBeGreaterThanOrEqual(BPM_MIN);
+      expect(spec.bpm).toBeLessThanOrEqual(BPM_MAX);
+      expect(spec.swing).toBeGreaterThan(0.5);
+      expect(spec.progression).toHaveLength(BARS_PER_CYCLE);
+      expect(spec.motifs).toHaveLength(3);
+      expect(
+        spec.bassPatternGroove.some((b) => b.role === 'octave' && b.turnaroundOnly)
+      ).toBe(true);
+
+      // Swung pair preserves exact 8th-note duration
+      const even16th = getSwungStepDurationSec(spec.bpm, spec.swing, 0);
+      const odd16th = getSwungStepDurationSec(spec.bpm, spec.swing, 1);
+      expect(even16th).toBeGreaterThan(odd16th);
+      expect(even16th + odd16th).toBeCloseTo((60 / spec.bpm) / 2, 6);
     }
+
     expect(AMBIENT_THEMES.netherRealm.drone).toBeDefined();
     expect(AMBIENT_THEMES.endVoid.drone).toBeDefined();
 
     const engine = new AmbientAudioEngine();
-    // Changing theme while OFF updates active theme without touching AudioContext
-    engine.setTheme('starryNight');
-    expect(engine.currentTheme).toBe('starryNight');
+    engine.setTheme('sunsetPlains');
+    expect(engine.currentTheme).toBe('sunsetPlains');
+    expect(engine.currentBpm).toBe(AMBIENT_THEMES.sunsetPlains.bpm);
     expect(createdContexts).toHaveLength(0);
 
-    // Enable -> starts directly in starryNight
+    // Enable -> starts directly in sunsetPlains
     engine.setEnabled(true);
     const ctx = createdContexts[0];
-    // Gains created so far: [0] masterGain, [1] wetGain, [2] starryNight busGain, ...
-    const starryNightBus = ctx.gains[2];
+    // Gains created: [0] masterGain, [1] wetGain, [2] sunsetPlains busGain, ...
+    const sunsetBus = ctx.gains[2];
 
     ctx.currentTime = 10;
     const gainsBeforeSwitch = ctx.gains.length;
     engine.setTheme('netherRealm');
     expect(engine.currentTheme).toBe('netherRealm');
+    expect(engine.currentBpm).toBe(AMBIENT_THEMES.netherRealm.bpm);
 
-    // Outgoing starryNight bus ramps linearly to 0 at currentTime + 1.5s
-    expect(starryNightBus.gain.events).toContainEqual({
+    // Outgoing sunsetPlains bus ramps linearly to 0 at currentTime + 1.5s
+    expect(sunsetBus.gain.events).toContainEqual({
       method: 'linearRampToValueAtTime',
       value: 0,
       time: 10 + THEME_CROSSFADE_SECONDS,
@@ -417,9 +523,8 @@ describe('Procedural Offline Ambient Audio Engine & Skybox Synchronization', () 
       time: 10 + THEME_CROSSFADE_SECONDS,
     });
 
-    // After 1.5s crossfade completes, outgoing session disconnects cleanly
     vi.advanceTimersByTime(1700);
-    expect(starryNightBus.disconnected).toBe(true);
+    expect(sunsetBus.disconnected).toBe(true);
     expect(netherBus.disconnected).toBe(false);
 
     engine.dispose();
@@ -446,7 +551,12 @@ describe('Procedural Offline Ambient Audio Engine & Skybox Synchronization', () 
     vi.advanceTimersByTime(600);
     expect(ctx.suspendCalls).toBe(1);
 
-    // Return to foreground -> resumes context and fades masterGain back in
+    // While hidden, sequencer does not advance new notes
+    const notesWhileHidden = engine.playbackStats.melodicNotes;
+    vi.advanceTimersByTime(5000);
+    expect(engine.playbackStats.melodicNotes).toBe(notesWhileHidden);
+
+    // Return to foreground -> resumes context, fades masterGain back in, and restarts sequencer clock
     Object.defineProperty(document, 'hidden', { value: false, configurable: true });
     Object.defineProperty(document, 'visibilityState', {
       value: 'visible',
@@ -459,6 +569,9 @@ describe('Procedural Offline Ambient Audio Engine & Skybox Synchronization', () 
     expect(
       masterGain.gain.events[masterGain.gain.events.length - 1].value
     ).toBeGreaterThan(0);
+
+    vi.advanceTimersByTime(2000);
+    expect(engine.playbackStats.melodicNotes).toBeGreaterThan(notesWhileHidden);
 
     engine.dispose();
   });
@@ -478,25 +591,21 @@ describe('Procedural Offline Ambient Audio Engine & Skybox Synchronization', () 
     expect(audioBtn).not.toBeNull();
     expect(audioBtn.nextElementSibling).toBe(langPill);
 
-    // Defaults to OFF (🔇) with English tooltip
     expect(audioBtn.textContent).toBe('🔇');
     expect(audioBtn.getAttribute('aria-pressed')).toBe('false');
     expect(audioBtn.title).toContain('Turn on calm ambient music');
     expect(app.audioEngine.isEnabled).toBe(false);
 
-    // Click toggle -> ON (🔊), saved in localStorage
     audioBtn.click();
     expect(audioBtn.textContent).toBe('🔊');
     expect(audioBtn.getAttribute('aria-pressed')).toBe('true');
     expect(audioBtn.title).toBe('Mute ambient music');
     expect(window.localStorage.getItem(AMBIENT_AUDIO_STORAGE_KEY)).toBe('true');
 
-    // Switch language to Romanian -> tooltip updates dynamically
     const roBtn = mount.querySelectorAll<HTMLButtonElement>('.lang-btn')[0];
     roBtn.click();
     expect(audioBtn.title).toBe('Oprește muzica ambientală');
 
-    // Select 3D Skybox backgrounds from the viewport dropdown -> syncs audioEngine theme live
     const endOption = mount.querySelector<HTMLButtonElement>(
       'button.bg-option-btn[data-bg-id="endVoid"]'
     )!;
@@ -511,7 +620,6 @@ describe('Procedural Offline Ambient Audio Engine & Skybox Synchronization', () 
 
     app.dispose();
 
-    // Remount SkinvilApp -> restores persisted ON (🔊) state from localStorage
     const mount2 = document.createElement('div');
     document.body.appendChild(mount2);
     const app2 = new SkinvilApp(mount2);
